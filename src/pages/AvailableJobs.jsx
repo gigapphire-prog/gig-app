@@ -7,6 +7,7 @@ import PageHead from '@/components/gig/PageHead';
 import JobCard from '@/components/gig/JobCard';
 import EmptyState from '@/components/gig/EmptyState';
 import StatusBadge from '@/components/gig/StatusBadge';
+import StateSelect from '@/components/gig/StateSelect';
 
 export default function AvailableJobs() {
   const { user } = useAuth();
@@ -14,7 +15,7 @@ export default function AvailableJobs() {
   const [trades, setTrades] = useState([]);
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [filters, setFilters] = useState({ trade: '', zip: '', urgency: '', min_budget: '' });
+  const [filters, setFilters] = useState({ trade: '', zip: '', state: '', urgency: '', min_budget: '' });
 
   useEffect(() => {
     if (!user) return;
@@ -36,6 +37,7 @@ export default function AvailableJobs() {
       const res = await base44.functions.invoke('browseJobs', {
         trade: filters.trade || undefined,
         zip: filters.zip || undefined,
+        state: filters.state || undefined,
         urgency: filters.urgency || undefined,
         min_budget: filters.min_budget ? Number(filters.min_budget) : undefined,
       });
@@ -53,7 +55,7 @@ export default function AvailableJobs() {
       <PageHead
         eyebrow="Available jobs"
         title="Work that matches your trade."
-        subtitle="Same-day and scheduled jobs posted by customers across the Phoenix metro."
+        subtitle="Same-day and scheduled jobs in the states you operate in. Only states and trades GIG has approved appear here."
         actions={<Link to="/applications" className="rounded-full border border-black/10 bg-white px-4 py-2.5 text-[12.5px] font-semibold">My applications</Link>}
       />
 
@@ -69,12 +71,13 @@ export default function AvailableJobs() {
       )}
 
       <div className="rounded-xl border border-black/10 bg-white p-4">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <select value={filters.trade} onChange={(e) => update('trade', e.target.value)} className="h-10 rounded-lg border border-black/10 bg-white px-3 text-[12.5px] outline-none focus:border-brand-orange">
             <option value="">All trades</option>
             {trades.map((t) => <option key={t.id} value={t.name}>{t.name}</option>)}
           </select>
           <input value={filters.zip} onChange={(e) => update('zip', e.target.value)} placeholder="ZIP code" className="h-10 rounded-lg border border-black/10 px-3 text-[12.5px] outline-none focus:border-brand-orange" />
+          <StateSelect value={filters.state} onChange={(v) => update('state', v)} placeholder="All states" className="!h-10 text-[12.5px]" />
           <select value={filters.urgency} onChange={(e) => update('urgency', e.target.value)} className="h-10 rounded-lg border border-black/10 bg-white px-3 text-[12.5px] outline-none focus:border-brand-orange">
             <option value="">Any timing</option>
             <option value="same_day">Same day</option>

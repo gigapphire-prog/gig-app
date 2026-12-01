@@ -205,7 +205,7 @@ export default function JobDetail() {
               </div>
               <p className="mt-1 text-[12px] text-brand-ink/50">{job.trade} · Job #{job.id.slice(-6).toUpperCase()}</p>
               <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11.5px] text-brand-ink/55">
-                <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {job.city}, {job.zip}</span>
+                <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {[job.city, job.state].filter(Boolean).join(', ')}, {job.zip}</span>
                 <span className="inline-flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" /> {formatDate(job.preferred_date)}</span>
                 <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {formatTime(job.preferred_time)} · {job.duration_hours} hrs</span>
               </div>

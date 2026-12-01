@@ -22,7 +22,7 @@ export default function JobCard({ job, to, footer, showStatus = true }) {
       </div>
       <p className="mt-3 line-clamp-2 text-[12px] leading-relaxed text-brand-ink/55">{job.description}</p>
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11.5px] text-brand-ink/55">
-        <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {job.city || job.zip || 'Arizona'}</span>
+        <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {[job.city, job.state].filter(Boolean).join(', ') || job.zip || 'Location'}</span>
         <span className="inline-flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" /> {job.preferred_date ? formatDate(job.preferred_date) : 'Flexible'}</span>
         <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {job.duration_hours ? `${job.duration_hours} hrs` : 'TBD'}</span>
       </div>

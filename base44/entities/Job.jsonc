@@ -29,8 +29,41 @@
     "city": {
       "type": "string"
     },
+    "state": {
+      "type": "string"
+    },
+    "state_name": {
+      "type": "string"
+    },
+    "county": {
+      "type": "string"
+    },
+    "local_jurisdiction": {
+      "type": "string"
+    },
     "zip": {
       "type": "string"
+    },
+    "compliance_status": {
+      "type": "string",
+      "enum": [
+        "unchecked",
+        "cleared",
+        "blocked"
+      ],
+      "enumColors": [
+        "gray",
+        "green",
+        "red"
+      ],
+      "default": "unchecked"
+    },
+    "compliance_snapshot": {
+      "type": "string"
+    },
+    "compliance_checked_at": {
+      "type": "string",
+      "format": "date-time"
     },
     "preferred_date": {
       "type": "string",

@@ -10,7 +10,7 @@ export const DEFAULT_SETTINGS = {
   cancellation_window_hours: 24,
   announcement: '',
   support_email: '',
-  launch_state: 'Arizona',
+  launch_state: 'Nationwide',
 };
 
 export async function getSettings(base44) {

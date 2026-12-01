@@ -5,7 +5,10 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import PageHead from '@/components/gig/PageHead';
 import TradeIcon from '@/components/gig/TradeIcon';
+import StateSelect from '@/components/gig/StateSelect';
+import CompliancePanel from '@/components/gig/CompliancePanel';
 import { AZ_CITIES, SCHEDULE_OPTIONS, isoForSchedule, money, formatTime } from '@/lib/gig';
+import { stateName } from '@/lib/states';
 
 export default function PostJob() {
   const { user } = useAuth();
@@ -20,8 +23,10 @@ export default function PostJob() {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [photos, setPhotos] = useState([]);
+  const [compliance, setCompliance] = useState(null);
+  const [checking, setChecking] = useState(false);
   const [form, setForm] = useState({
-    title: '', trade: '', description: '', address: '', city: 'Phoenix', zip: '',
+    title: '', trade: '', description: '', address: '', city: '', state: 'AZ', zip: '',
     schedule_option: 'future', preferred_date: isoForSchedule('future'), preferred_time: '09:00',
     duration_hours: 2, budget: '', urgency: 'scheduled', required_skills: '', instructions: '',
     booking_mode: workerId ? 'direct' : 'post_job',
@@ -46,6 +51,17 @@ export default function PostJob() {
     };
     load();
   }, [user, workerId]);
+
+  useEffect(() => {
+    if (!form.state || !form.trade) { setCompliance(null); return; }
+    let active = true;
+    setChecking(true);
+    const timer = setTimeout(async () => {
+      const res = await base44.functions.invoke('complianceOps', { action: 'check', state: form.state, trade: form.trade, city: form.city });
+      if (active) { setCompliance(res.data?.compliance || null); setChecking(false); }
+    }, 300);
+    return () => { active = false; clearTimeout(timer); };
+  }, [form.state, form.trade, form.city]);
 
   const update = (key, value) => setForm((f) => ({ ...f, [key]: value }));
 
@@ -77,6 +93,8 @@ export default function PostJob() {
     e.preventDefault();
     setError('');
     if (!form.trade) { setError('Choose a trade for this job.'); return; }
+    if (!form.state) { setError('Choose the state where the work happens.'); return; }
+    if (!compliance?.allowed) { setError(compliance?.reason || 'Check the service location and trade before posting.'); return; }
     if (!form.budget || Number(form.budget) <= 0) { setError('Add a budget for the job.'); return; }
     setSaving(true);
     try {
@@ -91,7 +109,12 @@ export default function PostJob() {
         description: form.description,
         address: form.address,
         city: form.city,
+        state: form.state,
+        state_name: stateName(form.state),
         zip: form.zip,
+        compliance_status: 'cleared',
+        compliance_snapshot: compliance.reason,
+        compliance_checked_at: new Date().toISOString(),
         preferred_date: preferredDate,
         preferred_time: form.preferred_time,
         duration_hours: Number(form.duration_hours),
@@ -192,10 +215,17 @@ export default function PostJob() {
                   <input required value={form.address} onChange={(e) => update('address', e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-black/10 px-3 text-[13px] outline-none focus:border-brand-orange" />
                 </div>
                 <div>
-                  <label className="text-[12px] font-medium text-brand-ink/60">City</label>
-                  <select value={form.city} onChange={(e) => update('city', e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-black/10 bg-white px-3 text-[13px] outline-none focus:border-brand-orange">
-                    {AZ_CITIES.map((c) => <option key={c}>{c}</option>)}
-                  </select>
+                  <label className="text-[12px] font-medium text-brand-ink/60">State</label>
+                  <div className="mt-1">
+                    <StateSelect value={form.state} onChange={(v) => update('state', v)} />
+                  </div>
+                </div>
+                <div>
+                  <label className="text-[12px] font-medium text-brand-ink/60">City or local jurisdiction</label>
+                  <input required value={form.city} onChange={(e) => update('city', e.target.value)} list="gig-city-suggestions" placeholder="City" className="mt-1 h-11 w-full rounded-lg border border-black/10 px-3 text-[13px] outline-none focus:border-brand-orange" />
+                  <datalist id="gig-city-suggestions">
+                    {AZ_CITIES.map((c) => <option key={c} value={c} />)}
+                  </datalist>
                 </div>
                 <div>
                   <label className="text-[12px] font-medium text-brand-ink/60">ZIP code</label>
@@ -206,6 +236,7 @@ export default function PostJob() {
                   <input type="number" min="0.5" step="0.5" value={form.duration_hours} onChange={(e) => update('duration_hours', e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-black/10 px-3 text-[13px] outline-none focus:border-brand-orange" />
                 </div>
               </div>
+              <CompliancePanel compliance={compliance} loading={checking} />
             </div>
           </section>
 
@@ -242,7 +273,7 @@ export default function PostJob() {
                 </select>
               </div>
             </div>
-            <p className="mt-2 text-[11px] text-brand-ink/40">Times are scheduled in Arizona local time.</p>
+            <p className="mt-2 text-[11px] text-brand-ink/40">Times are scheduled in the service location's local time.</p>
           </section>
 
           <section className="rounded-xl border border-black/10 bg-white p-5">
@@ -314,12 +345,14 @@ export default function PostJob() {
 
           {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-[12px] text-red-700">{error}</p>}
 
-          <button type="submit" disabled={saving} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-brand-orange px-6 py-3.5 text-[13px] font-semibold text-white disabled:opacity-60">
+          <button type="submit" disabled={saving || checking || !compliance?.allowed} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-brand-orange px-6 py-3.5 text-[13px] font-semibold text-white disabled:opacity-60">
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             {worker ? 'Confirm booking request' : 'Post job'} <ArrowRight className="h-4 w-4" />
           </button>
           <p className="text-center text-[11px] leading-relaxed text-brand-ink/40">
-            You'll review applicants or booking details before payment. Payment is handled securely at checkout.
+            {compliance?.allowed
+              ? "You'll review applicants or booking details before payment. Payment is handled securely at checkout."
+              : 'Bookings open only in states and trades GIG has approved. GIG never books work in a state awaiting legal review.'}
           </p>
         </div>
       </form>

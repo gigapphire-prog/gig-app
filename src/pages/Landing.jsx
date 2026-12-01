@@ -41,7 +41,7 @@ const WORKER_STEPS = [
 const FAQS = [
   {
     q: 'What is GIG?',
-    a: 'GIG is an Arizona-first marketplace for skilled labor. Customers post jobs or book verified trades professionals directly, and workers find same-day and scheduled work with payment handled through the platform.',
+    a: 'GIG is a nationwide marketplace for skilled labor. Customers post jobs or book verified trades professionals directly, and workers find same-day and scheduled work with payment handled through the platform. Bookings open in each state as GIG completes its licensing and insurance review.',
   },
   {
     q: 'How does verification work?',
@@ -61,7 +61,7 @@ const FAQS = [
   },
   {
     q: 'Which areas does GIG serve?',
-    a: 'GIG launches across the Phoenix metro: Phoenix, Glendale, Avondale, Goodyear, Buckeye, Tempe, Mesa, Scottsdale, Chandler, Gilbert and surrounding communities.',
+    a: 'GIG is built for all 50 states. Each state has its own compliance profile covering contractor licensing, insurance, tax and consumer protection rules. Bookings open in a state only after GIG has reviewed and approved those requirements, so availability varies by state and trade.',
   },
 ];
 
@@ -82,7 +82,7 @@ export default function Landing() {
           <div>
             <motion.div {...fadeUp} className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white px-3.5 py-1.5">
               <span className="h-1.5 w-1.5 rounded-full bg-brand-orange" />
-              <span className="eyebrow text-[10px] text-brand-ink/70">Arizona launch market · Phoenix metro</span>
+              <span className="eyebrow text-[10px] text-brand-ink/70">Nationwide · 50-state compliance</span>
             </motion.div>
             <motion.h1
               {...fadeUp}
@@ -118,7 +118,7 @@ export default function Landing() {
             <motion.div {...fadeUp} transition={{ duration: 0.7, delay: 0.24 }} className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-[12.5px] font-medium text-brand-ink/55">
               <span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-brand-orange" /> Verified credentials</span>
               <span className="inline-flex items-center gap-1.5"><CreditCard className="h-4 w-4 text-brand-orange" /> Secure platform payments</span>
-              <span className="inline-flex items-center gap-1.5"><MapPin className="h-4 w-4 text-brand-orange" /> Local Arizona trades</span>
+              <span className="inline-flex items-center gap-1.5"><MapPin className="h-4 w-4 text-brand-orange" /> Local, verified trades</span>
             </motion.div>
           </div>
 

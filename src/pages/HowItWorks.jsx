@@ -19,8 +19,8 @@ const WORKER = [
 ];
 
 const FAQS = [
-  ['Who can work on GIG?', 'Independent trades professionals, licensed contracting businesses and general labor providers can apply. Regulated trades require approved Arizona licensing before those jobs can be accepted.'],
-  ['Is GIG available outside Arizona?', 'GIG launches across the Phoenix metropolitan area. Trade categories and service areas are configurable, so additional markets can be added without rebuilding the platform.'],
+  ['Who can work on GIG?', 'Independent trades professionals, licensed contracting businesses and general labor providers can apply. Regulated trades require approved state licensing before those jobs can be accepted.'],
+  ['Which states does GIG operate in?', 'GIG supports all 50 states and every state has its own compliance profile. Bookings open state by state and trade by trade once GIG completes its licensing, insurance and consumer protection review, so some states are still pending.'],
   ['How is the commission calculated?', 'GIG records a commission percentage on each completed job. The rate is set by the platform and shown in the job total before booking.'],
   ['What happens if there is a problem on a job?', 'Either party can open a dispute from the job page. The job is flagged, payment status is held as disputed, and a GIG administrator reviews the case.'],
   ['Can I book the same worker again?', 'Yes. Worker profiles show availability and pricing, and you can start a new booking from their profile at any time.'],
@@ -33,7 +33,7 @@ export default function HowItWorks() {
         <div className="container-gig py-16 sm:py-20">
           <p className="eyebrow text-brand-orange">About GIG</p>
           <h1 className="mt-4 max-w-[760px] font-display text-[clamp(2.2rem,5vw,3.6rem)] font-black leading-[0.98] tracking-[-0.04em]">
-            A working marketplace for the people who build Arizona.
+            A working marketplace for the people who build.
           </h1>
           <p className="mt-5 max-w-[560px] text-[14px] leading-relaxed text-white/60">
             GIG connects skilled professionals with the customers and businesses that need them — with verification,

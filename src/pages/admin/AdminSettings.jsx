@@ -53,7 +53,7 @@ export default function AdminSettings() {
         cancellation_window_hours: Number(settings.cancellation_window_hours),
         announcement: settings.announcement || '',
         support_email: settings.support_email || '',
-        launch_state: settings.launch_state || 'Arizona',
+        launch_state: settings.launch_state || 'Nationwide',
       };
       const res = await base44.functions.invoke('adminOps', { action: 'save_settings', settings: payload });
       if (res.data?.error) throw new Error(res.data.error);
@@ -148,8 +148,9 @@ export default function AdminSettings() {
                 <input value={settings.support_email || ''} onChange={(e) => update('support_email', e.target.value)} placeholder="support@example.com" className="mt-1 h-11 w-full rounded-lg border border-black/10 px-3 text-[13px] outline-none focus:border-brand-orange" />
               </div>
               <div>
-                <label className="text-[12px] font-medium text-brand-ink/60">Launch market</label>
+                <label className="text-[12px] font-medium text-brand-ink/60">Primary market label (display only)</label>
                 <input value={settings.launch_state || ''} onChange={(e) => update('launch_state', e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-black/10 px-3 text-[13px] outline-none focus:border-brand-orange" />
+                <p className="mt-1 text-[10.5px] text-brand-ink/40">State activation is controlled in States &amp; Compliance, not here.</p>
               </div>
             </div>
           </section>

@@ -10,6 +10,7 @@ import BadgeDisplay, { AchievementUnlockNotification } from '@/components/gamifi
 import StreakTracker from '@/components/gamification/StreakTracker';
 import AIVisualAlert, { useAIAlerts } from '@/components/notifications/AIVisualAlert';
 import { haptics } from '@/components/utils/haptics';
+import { getAudioContext } from '@/components/utils/audioContext';
 import { 
   Target, Globe, Wallet, BookOpen, ShoppingBag, Dumbbell,
   TrendingUp, MapPin, DollarSign, Book, Heart, Activity, BarChart3, Trophy, Sparkles, Calendar, Settings, CheckSquare, Zap, LogOut, Pin
@@ -139,7 +140,6 @@ export default function Home() {
     // Listen for timer completion - use shared audio utility
     const unsubscribeComplete = TimerService.onComplete((type) => {
       // Play alarm sound using shared audio context
-      const { getAudioContext } = require('@/components/utils/audioContext');
       const context = getAudioContext();
       
       const playAlarm = () => {

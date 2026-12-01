@@ -3,6 +3,7 @@ import {
   notify, getWorkerForUser, tradeRequiresLicense, hasApprovedCredential,
   ensureConversation, buildBooking, getSettings, commissionFor,
 } from '../../shared/gig.ts';
+import { gateJobForWorker, complianceSnapshot } from '../../shared/compliance.ts';
 
 const OPEN_STATUSES = ['posted', 'applications_received'];
 
@@ -44,6 +45,9 @@ export default async function (req) {
         if (!licensed) return Response.json({ error: 'This worker does not hold an approved credential for the required trade' }, { status: 409 });
       }
 
+      const gate = await gateJobForWorker(base44, job, worker);
+      if (!gate.ok) return Response.json({ error: gate.error, compliance: gate.compliance }, { status: 409 });
+
       const settings = await getSettings(base44);
       const amount = Number(application.quote || job.budget || 0);
       const split = commissionFor(amount, settings.commission_rate);
@@ -59,6 +63,9 @@ export default async function (req) {
         worker_earnings: split.earnings,
         status: 'booking_confirmed',
         scheduled_start: job.scheduled_start || (job.preferred_date ? `${job.preferred_date}T${job.preferred_time || '09:00'}:00` : new Date().toISOString()),
+        compliance_status: 'cleared',
+        compliance_snapshot: complianceSnapshot(gate.compliance),
+        compliance_checked_at: new Date().toISOString(),
       });
 
       await base44.asServiceRole.entities.JobApplication.update(application.id, { status: 'accepted' });
@@ -96,6 +103,9 @@ export default async function (req) {
         if (!licensed) return Response.json({ error: 'This worker does not hold an approved credential for this trade' }, { status: 409 });
       }
 
+      const gate = await gateJobForWorker(base44, job, worker);
+      if (!gate.ok) return Response.json({ error: gate.error, compliance: gate.compliance }, { status: 409 });
+
       const settings = await getSettings(base44);
       const amount = Number(job.budget || 0);
       const split = commissionFor(amount, settings.commission_rate);
@@ -112,6 +122,9 @@ export default async function (req) {
         status: 'booking_confirmed',
         booking_mode: 'direct',
         scheduled_start: scheduledStart,
+        compliance_status: 'cleared',
+        compliance_snapshot: complianceSnapshot(gate.compliance),
+        compliance_checked_at: new Date().toISOString(),
       });
       const existingBookings = await base44.asServiceRole.entities.Booking.filter({ job_id: job.id });
       const bookingList = Array.isArray(existingBookings) ? existingBookings : (existingBookings?.items || []);
@@ -136,6 +149,10 @@ export default async function (req) {
       return Response.json({ error: 'An active GIG worker subscription is required to take jobs right now' }, { status: 403 });
     }
     if (job.assigned_worker_id) return Response.json({ error: 'This job has already been claimed' }, { status: 409 });
+
+    // State + trade compliance gate: no work in unapproved states or trades.
+    const jobGate = await gateJobForWorker(base44, job, worker);
+    if (!jobGate.ok) return Response.json({ error: jobGate.error, compliance: jobGate.compliance }, { status: 403 });
 
     if (action === 'apply') {
       if (!OPEN_STATUSES.includes(job.status)) return Response.json({ error: 'This job is no longer accepting applications' }, { status: 409 });
@@ -190,6 +207,9 @@ export default async function (req) {
           worker_earnings: split.earnings,
           status: 'booking_confirmed',
           scheduled_start: scheduledStart,
+          compliance_status: 'cleared',
+          compliance_snapshot: complianceSnapshot(jobGate.compliance),
+          compliance_checked_at: new Date().toISOString(),
         } },
       );
       const check = await base44.asServiceRole.entities.Job.get(job.id);

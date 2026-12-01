@@ -86,7 +86,7 @@ export default function Availability() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHead eyebrow="Availability" title="When can you work?" subtitle="Set your weekly hours, maximum daily jobs and service radius. Arizona local time." />
+      <PageHead eyebrow="Availability" title="When can you work?" subtitle="Set your weekly hours, maximum daily jobs and service radius. Local time." />
 
       <div className="rounded-xl border border-black/10 bg-white p-5">
         <div className="flex items-center gap-2">

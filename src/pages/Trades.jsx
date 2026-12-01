@@ -31,8 +31,8 @@ export default function Trades() {
             Skilled professionals, by trade.
           </h1>
           <p className="mt-4 max-w-[560px] text-[13.5px] leading-relaxed text-brand-ink/60">
-            Pick a trade to see verified workers and open jobs in the Phoenix metro. Regulated trades require approved
-            Arizona licensing before work can be accepted.
+            Pick a trade to see verified workers and open jobs near you. Regulated trades require approved
+            state licensing before work can be accepted.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
             <Link to="/marketplace" className="inline-flex items-center gap-2 rounded-full bg-brand-orange px-6 py-3 text-[13px] font-semibold text-white">

@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/AuthContext';
 import PageHead from '@/components/gig/PageHead';
 import StatusBadge from '@/components/gig/StatusBadge';
 import PrivateFiles from '@/components/gig/PrivateFiles';
+import StateSelect from '@/components/gig/StateSelect';
 import { formatDate } from '@/lib/gig';
 
 export default function Verification() {
@@ -14,7 +15,7 @@ export default function Verification() {
   const [credentials, setCredentials] = useState([]);
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [form, setForm] = useState({ trade: '', credential_type: 'license', license_number: '', classification: '', issuing_authority: '', expiration_date: '' });
+  const [form, setForm] = useState({ trade: '', credential_type: 'license', license_number: '', classification: '', issuing_authority: '', state: '', expiration_date: '' });
   const [fileUri, setFileUri] = useState('');
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -73,11 +74,12 @@ export default function Verification() {
         license_number: form.license_number,
         classification: form.classification,
         issuing_authority: form.issuing_authority,
+        state: form.state,
         expiration_date: form.expiration_date || null,
         file_uri: fileUri,
         status: 'pending',
       });
-      setForm({ trade: '', credential_type: 'license', license_number: '', classification: '', issuing_authority: '', expiration_date: '' });
+      setForm({ trade: '', credential_type: 'license', license_number: '', classification: '', issuing_authority: '', state: '', expiration_date: '' });
       setFileUri('');
       setMessage('Credential submitted for review.');
       await load();
@@ -215,7 +217,13 @@ export default function Verification() {
             </div>
             <div>
               <label className="text-[12px] font-medium text-brand-ink/60">Issuing authority</label>
-              <input value={form.issuing_authority} onChange={(e) => setForm((f) => ({ ...f, issuing_authority: e.target.value }))} placeholder="Arizona ROC" className="mt-1 h-10 w-full rounded-lg border border-black/10 px-3 text-[12.5px] outline-none focus:border-brand-orange" />
+              <input value={form.issuing_authority} onChange={(e) => setForm((f) => ({ ...f, issuing_authority: e.target.value }))} placeholder="State licensing board" className="mt-1 h-10 w-full rounded-lg border border-black/10 px-3 text-[12.5px] outline-none focus:border-brand-orange" />
+            </div>
+            <div>
+              <label className="text-[12px] font-medium text-brand-ink/60">State this credential covers</label>
+              <div className="mt-1">
+                <StateSelect value={form.state} onChange={(v) => setForm((f) => ({ ...f, state: v }))} className="h-10 text-[12.5px]" placeholder="Select state" />
+              </div>
             </div>
             <div>
               <label className="text-[12px] font-medium text-brand-ink/60">Expiration date</label>

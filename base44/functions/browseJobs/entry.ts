@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { workerCoversState } from '../../shared/compliance.ts';
 
 const OPEN = ['posted', 'applications_received'];
 
@@ -16,6 +17,7 @@ export default async function (req) {
     if (body.urgency) jobs = jobs.filter((j) => j.urgency === body.urgency);
     if (body.zip) jobs = jobs.filter((j) => String(j.zip || '').startsWith(String(body.zip)));
     if (body.city) jobs = jobs.filter((j) => String(j.city || '').toLowerCase().includes(String(body.city).toLowerCase()));
+    if (body.state) jobs = jobs.filter((j) => String(j.state || 'AZ').toUpperCase() === String(body.state).toUpperCase());
     if (body.min_budget) jobs = jobs.filter((j) => Number(j.budget || 0) >= Number(body.min_budget));
     if (body.max_budget) jobs = jobs.filter((j) => Number(j.budget || 0) <= Number(body.max_budget));
     if (body.q) {
@@ -31,12 +33,29 @@ export default async function (req) {
       appliedJobIds = (Array.isArray(apps) ? apps : (apps?.items || [])).map((a) => a.job_id);
     }
 
+    // Only surface work in states and trades an administrator has approved.
+    const stateRows = await base44.asServiceRole.entities.StateCompliance.list('-created_date', 200);
+    const states = Array.isArray(stateRows) ? stateRows : (stateRows?.items || []);
+    const approvedStates = new Set(states.filter((s) => s.operational_status === 'approved').map((s) => String(s.state_abbr || '').toUpperCase()));
+    const approvedTrades = {};
+    states.forEach((s) => { approvedTrades[String(s.state_abbr || '').toUpperCase()] = s.approved_trade_categories || []; });
+
+    jobs = jobs.filter((j) => {
+      const abbr = String(j.state || 'AZ').toUpperCase();
+      if (!approvedStates.has(abbr)) return false;
+      if (!(approvedTrades[abbr] || []).includes(j.trade)) return false;
+      if (workerProfile && !workerCoversState(workerProfile, abbr)) return false;
+      return true;
+    });
+
     const sanitized = jobs.map((j) => ({
       id: j.id,
       title: j.title,
       trade: j.trade,
       description: j.description,
       city: j.city,
+      state: j.state || 'AZ',
+      state_name: j.state_name || '',
       zip: j.zip,
       preferred_date: j.preferred_date,
       preferred_time: j.preferred_time,

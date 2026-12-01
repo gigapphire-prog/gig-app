@@ -35,7 +35,7 @@ export default function BecomeWorker() {
               Find work. Accept work.<br /><span className="text-brand-orange">Get paid.</span>
             </h1>
             <p className="mt-5 max-w-[500px] text-[14px] leading-relaxed text-white/60">
-              GIG gives Arizona trades professionals a steady stream of same-day and scheduled jobs, with verification,
+              GIG gives trades professionals a steady stream of same-day and scheduled jobs, with verification,
               scheduling and payments handled in one place.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">

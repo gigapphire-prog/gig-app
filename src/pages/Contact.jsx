@@ -45,7 +45,7 @@ export default function Contact() {
           administration.
         </p>
         <div className="mt-7 space-y-3 text-[12.5px] text-brand-ink/60">
-          <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-brand-orange" /> Serving the Phoenix metropolitan area, Arizona</p>
+          <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-brand-orange" /> Serving all 50 states · bookings open as each state is approved</p>
           {settings?.support_email ? (
             <p className="flex items-center gap-2"><Mail className="h-4 w-4 text-brand-orange" /> {settings.support_email}</p>
           ) : (

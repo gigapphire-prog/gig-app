@@ -20,6 +20,9 @@
     "city": {
       "type": "string"
     },
+    "state": {
+      "type": "string"
+    },
     "zip": {
       "type": "string"
     },

@@ -4,6 +4,8 @@ import { base44 } from '@/api/base44Client';
 import PageHead from '@/components/gig/PageHead';
 import TradeIcon from '@/components/gig/TradeIcon';
 import StatusBadge from '@/components/gig/StatusBadge';
+import StateSelect from '@/components/gig/StateSelect';
+import { stateName } from '@/lib/states';
 
 const arr = (x) => (Array.isArray(x) ? x : (x?.items || []));
 
@@ -16,6 +18,7 @@ export default function AdminTrades() {
   const [error, setError] = useState('');
   const [tradeForm, setTradeForm] = useState({ name: '', description: '', requires_license: false, required_credential_label: '' });
   const [city, setCity] = useState('');
+  const [areaState, setAreaState] = useState('AZ');
 
   const load = async () => {
     const [t, a] = await Promise.all([
@@ -93,7 +96,7 @@ export default function AdminTrades() {
     if (!city.trim()) return;
     setBusy('area');
     try {
-      await base44.entities.ServiceArea.create({ city: city.trim(), state: 'AZ', zip_codes: [], active: true, launch_order: areas.length + 1 });
+      await base44.entities.ServiceArea.create({ city: city.trim(), state: areaState, state_name: stateName(areaState), zip_codes: [], active: true, launch_order: areas.length + 1 });
       setCity('');
       setMessage('Service area added.');
       await load();
@@ -181,11 +184,12 @@ export default function AdminTrades() {
                 </div>
               ))}
             </div>
-            <form onSubmit={addArea} className="mt-3 flex gap-2">
-              <input value={city} onChange={(e) => setCity(e.target.value)} placeholder="Add city" className="h-10 flex-1 rounded-lg border border-black/10 px-3 text-[12px] outline-none focus:border-brand-orange" />
-              <button type="submit" disabled={busy === 'area'} className="rounded-lg bg-brand-black px-3 text-white"><Plus className="h-4 w-4" /></button>
+            <form onSubmit={addArea} className="mt-3 space-y-2">
+              <input value={city} onChange={(e) => setCity(e.target.value)} placeholder="Add city" className="h-10 w-full rounded-lg border border-black/10 px-3 text-[12px] outline-none focus:border-brand-orange" />
+              <StateSelect value={areaState} onChange={setAreaState} className="!h-10 text-[12px]" />
+              <button type="submit" disabled={busy === 'area'} className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-brand-black text-[11.5px] font-semibold text-white"><Plus className="h-3.5 w-3.5" /> Add service area</button>
             </form>
-            <p className="mt-3 text-[10.5px] leading-relaxed text-brand-ink/40">Launch market: Arizona. Additional states and metros can be added as the marketplace expands.</p>
+            <p className="mt-3 text-[10.5px] leading-relaxed text-brand-ink/40">Service areas can be added in any state. Bookings only open once that state's compliance profile is approved.</p>
           </section>
         </div>
       )}

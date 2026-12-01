@@ -1,7 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 
 const PUBLIC_FIELDS = [
-  'id', 'user_id', 'full_name', 'photo_url', 'headline', 'bio', 'city', 'zip', 'service_radius', 'trades',
+  'id', 'user_id', 'full_name', 'photo_url', 'headline', 'bio', 'city', 'state', 'state_name', 'service_states', 'zip', 'service_radius', 'trades',
   'skills', 'years_experience', 'hourly_rate', 'pricing_type', 'accepts_same_day', 'accepts_advance',
   'verification_status', 'rating', 'review_count', 'completed_jobs', 'availability_summary', 'subscription_status',
 ];
@@ -55,6 +55,12 @@ export default async function (req) {
     if (body.trade) workers = workers.filter((w) => (w.trades || []).includes(body.trade));
     if (body.zip) workers = workers.filter((w) => String(w.zip || '').startsWith(String(body.zip)));
     if (body.city) workers = workers.filter((w) => String(w.city || '').toLowerCase().includes(String(body.city).toLowerCase()));
+    if (body.state) workers = workers.filter((w) => {
+      const abbr = String(body.state).toUpperCase();
+      const states = (w.service_states || []).map((s) => String(s).toUpperCase());
+      if (states.length) return states.includes(abbr);
+      return String(w.state || '').toUpperCase() === abbr;
+    });
     if (body.q) {
       const q = String(body.q).toLowerCase();
       workers = workers.filter((w) => `${w.full_name} ${w.headline} ${(w.trades || []).join(' ')} ${(w.skills || []).join(' ')}`.toLowerCase().includes(q));

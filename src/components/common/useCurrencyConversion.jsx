@@ -55,21 +55,3 @@ export function useCurrencyToHUF(amount, currency) {
 
   return { convertedAmount, isConverting };
 }
-
-export function formatWithHUF(amount, currency) {
-  const { convertedAmount, isConverting } = useCurrencyToHUF(amount, currency);
-
-  if (currency === 'HUF') {
-    return null; // No conversion needed
-  }
-
-  if (isConverting) {
-    return '(converting...)';
-  }
-
-  if (convertedAmount !== null) {
-    return `(${convertedAmount.toFixed(0)} Ft)`;
-  }
-
-  return null;
-}

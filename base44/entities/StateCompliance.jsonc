@@ -1,0 +1,102 @@
+{
+  "name": "StateCompliance",
+  "type": "object",
+  "properties": {
+    "state_name": {
+      "type": "string"
+    },
+    "state_abbr": {
+      "type": "string"
+    },
+    "operational_status": {
+      "type": "string",
+      "enum": [
+        "pending_legal_review",
+        "pending_approval",
+        "approved",
+        "restricted",
+        "disabled"
+      ],
+      "enumColors": [
+        "yellow",
+        "blue",
+        "green",
+        "orange",
+        "gray"
+      ],
+      "default": "pending_legal_review"
+    },
+    "approved_trade_categories": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "required_contractor_licenses": {
+      "type": "string"
+    },
+    "required_certifications": {
+      "type": "string"
+    },
+    "insurance_requirements": {
+      "type": "string"
+    },
+    "tax_business_requirements": {
+      "type": "string"
+    },
+    "independent_contractor_requirements": {
+      "type": "string"
+    },
+    "consumer_protection_requirements": {
+      "type": "string"
+    },
+    "privacy_requirements": {
+      "type": "string"
+    },
+    "subscription_cancellation_requirements": {
+      "type": "string"
+    },
+    "local_business_requirements": {
+      "type": "string"
+    },
+    "licensing_authority": {
+      "type": "string"
+    },
+    "last_compliance_review_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "admin_notes": {
+      "type": "string"
+    },
+    "status_reason": {
+      "type": "string"
+    },
+    "sort_order": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "state_name",
+    "state_abbr"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

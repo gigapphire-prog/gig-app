@@ -5,7 +5,10 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import PageHead from '@/components/gig/PageHead';
 import StatusBadge from '@/components/gig/StatusBadge';
+import StateSelect from '@/components/gig/StateSelect';
+import StateMultiSelect from '@/components/gig/StateMultiSelect';
 import { AZ_CITIES, money } from '@/lib/gig';
+import { stateName } from '@/lib/states';
 
 export default function WorkerProfileEdit() {
   const { user } = useAuth();
@@ -14,7 +17,7 @@ export default function WorkerProfileEdit() {
   const [trades, setTrades] = useState([]);
   const [settings, setSettings] = useState(null);
   const [form, setForm] = useState({
-    full_name: '', photo_url: '', headline: '', bio: '', city: '', zip: '', service_radius: 25,
+    full_name: '', photo_url: '', headline: '', bio: '', city: '', state: 'AZ', service_states: [], zip: '', service_radius: 25,
     trades: [], skills: '', years_experience: '', hourly_rate: '', pricing_type: 'hourly',
     accepts_same_day: true, accepts_advance: true,
   });
@@ -45,6 +48,8 @@ export default function WorkerProfileEdit() {
           headline: prof.headline || '',
           bio: prof.bio || '',
           city: prof.city || user.city || '',
+          state: prof.state || 'AZ',
+          service_states: prof.service_states || (prof.state ? [prof.state] : ['AZ']),
           zip: prof.zip || user.zip || '',
           service_radius: prof.service_radius || 25,
           trades: prof.trades || [],
@@ -91,6 +96,9 @@ export default function WorkerProfileEdit() {
         headline: form.headline,
         bio: form.bio,
         city: form.city,
+        state: form.state,
+        state_name: stateName(form.state),
+        service_states: form.service_states,
         zip: form.zip,
         service_radius: Number(form.service_radius) || 25,
         trades: form.trades,
@@ -191,11 +199,17 @@ export default function WorkerProfileEdit() {
               <textarea rows={4} value={form.bio} onChange={(e) => update('bio', e.target.value)} className="mt-1 w-full rounded-lg border border-black/10 p-3 text-[13px] outline-none focus:border-brand-orange" />
             </div>
             <div>
+              <label className="text-[12px] font-medium text-brand-ink/60">Home state</label>
+              <div className="mt-1">
+                <StateSelect value={form.state} onChange={(v) => update('state', v)} />
+              </div>
+            </div>
+            <div>
               <label className="text-[12px] font-medium text-brand-ink/60">City</label>
-              <select value={form.city} onChange={(e) => update('city', e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-black/10 bg-white px-3 text-[13px] outline-none focus:border-brand-orange">
-                <option value="">Select city</option>
-                {AZ_CITIES.map((c) => <option key={c}>{c}</option>)}
-              </select>
+              <input value={form.city} onChange={(e) => update('city', e.target.value)} list="worker-city-suggestions" placeholder="City" className="mt-1 h-11 w-full rounded-lg border border-black/10 px-3 text-[13px] outline-none focus:border-brand-orange" />
+              <datalist id="worker-city-suggestions">
+                {AZ_CITIES.map((c) => <option key={c} value={c} />)}
+              </datalist>
             </div>
             <div>
               <label className="text-[12px] font-medium text-brand-ink/60">ZIP code</label>
@@ -208,6 +222,13 @@ export default function WorkerProfileEdit() {
             <div>
               <label className="text-[12px] font-medium text-brand-ink/60">Years of experience</label>
               <input type="number" value={form.years_experience} onChange={(e) => update('years_experience', e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-black/10 px-3 text-[13px] outline-none focus:border-brand-orange" />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="text-[12px] font-medium text-brand-ink/60">Operating states</label>
+              <p className="mt-0.5 text-[10.5px] text-brand-ink/40">You only see and can claim jobs in these states. GIG only shows work in states it has approved.</p>
+              <div className="mt-1.5">
+                <StateMultiSelect value={form.service_states} onChange={(v) => update('service_states', v)} />
+              </div>
             </div>
           </div>
         </section>

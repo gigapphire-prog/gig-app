@@ -1,0 +1,86 @@
+{
+  "name": "StateTradeRule",
+  "type": "object",
+  "properties": {
+    "state_abbr": {
+      "type": "string"
+    },
+    "state_name": {
+      "type": "string"
+    },
+    "trade": {
+      "type": "string"
+    },
+    "approval_status": {
+      "type": "string",
+      "enum": [
+        "pending_review",
+        "pending_approval",
+        "approved",
+        "restricted",
+        "disabled"
+      ],
+      "enumColors": [
+        "yellow",
+        "blue",
+        "green",
+        "orange",
+        "gray"
+      ],
+      "default": "pending_review"
+    },
+    "license_required": {
+      "type": "boolean",
+      "default": false
+    },
+    "license_name": {
+      "type": "string"
+    },
+    "certification_required": {
+      "type": "boolean",
+      "default": false
+    },
+    "certification_name": {
+      "type": "string"
+    },
+    "insurance_required": {
+      "type": "boolean",
+      "default": false
+    },
+    "insurance_minimum": {
+      "type": "string"
+    },
+    "local_requirements": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "last_reviewed_date": {
+      "type": "string",
+      "format": "date"
+    }
+  },
+  "required": [
+    "state_abbr",
+    "trade"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

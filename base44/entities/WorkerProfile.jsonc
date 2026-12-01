@@ -26,6 +26,18 @@
     "city": {
       "type": "string"
     },
+    "state": {
+      "type": "string"
+    },
+    "state_name": {
+      "type": "string"
+    },
+    "service_states": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "zip": {
       "type": "string"
     },

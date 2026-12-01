@@ -7,6 +7,7 @@ import {
 import { base44 } from '@/api/base44Client';
 import PageHead from '@/components/gig/PageHead';
 import StatCard from '@/components/gig/StatCard';
+import ComplianceSummaryCard from '@/components/admin/ComplianceSummaryCard';
 import StatusBadge from '@/components/gig/StatusBadge';
 import { money, formatDate } from '@/lib/gig';
 
@@ -78,6 +79,8 @@ export default function AdminDashboard() {
         <StatCard label="Pending payouts" value={money(pendingPayouts.reduce((s, p) => s + (Number(p.amount) || 0), 0))} hint={`${pendingPayouts.length} requests`} icon={Wallet} />
         <StatCard label="Open disputes" value={openDisputes.length} hint="Needs review" icon={AlertTriangle} />
       </div>
+
+      <ComplianceSummaryCard />
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[1.4fr_0.6fr]">
         <section className="rounded-xl border border-black/10 bg-white p-5">

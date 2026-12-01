@@ -44,6 +44,7 @@ import AdminJobs from '@/pages/admin/AdminJobs';
 import AdminPayments from '@/pages/admin/AdminPayments';
 import AdminDisputes from '@/pages/admin/AdminDisputes';
 import AdminTrades from '@/pages/admin/AdminTrades';
+import AdminStates from '@/pages/admin/AdminStates';
 import AdminSettings from '@/pages/admin/AdminSettings';
 
 const AuthenticatedApp = () => {
@@ -112,6 +113,7 @@ const AuthenticatedApp = () => {
         <Route path="/admin/payments" element={<ProtectedRoute requireAdmin><AdminPayments /></ProtectedRoute>} />
         <Route path="/admin/disputes" element={<ProtectedRoute requireAdmin><AdminDisputes /></ProtectedRoute>} />
         <Route path="/admin/trades" element={<ProtectedRoute requireAdmin><AdminTrades /></ProtectedRoute>} />
+        <Route path="/admin/states" element={<ProtectedRoute requireAdmin><AdminStates /></ProtectedRoute>} />
         <Route path="/admin/settings" element={<ProtectedRoute requireAdmin><AdminSettings /></ProtectedRoute>} />
       </Route>
       <Route path="*" element={<PageNotFound />} />

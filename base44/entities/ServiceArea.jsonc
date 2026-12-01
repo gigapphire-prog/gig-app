@@ -9,11 +9,23 @@
       "type": "string",
       "default": "AZ"
     },
+    "state_name": {
+      "type": "string"
+    },
+    "county": {
+      "type": "string"
+    },
+    "jurisdiction": {
+      "type": "string"
+    },
     "zip_codes": {
       "type": "array",
       "items": {
         "type": "string"
       }
+    },
+    "local_requirements": {
+      "type": "string"
     },
     "active": {
       "type": "boolean",
