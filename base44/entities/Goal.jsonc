@@ -1,0 +1,135 @@
+{
+  "name": "Goal",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Goal title"
+    },
+    "description": {
+      "type": "string",
+      "description": "Goal description or notes"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "travel",
+        "financial",
+        "health",
+        "personal",
+        "career",
+        "other"
+      ],
+      "description": "Goal category"
+    },
+    "time_horizon": {
+      "type": "string",
+      "enum": [
+        "short-term",
+        "mid-term",
+        "long-term"
+      ],
+      "description": "Time horizon for the goal"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "description": "Priority level"
+    },
+    "progress": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "default": 0,
+      "description": "Progress percentage"
+    },
+    "deadline": {
+      "type": "string",
+      "format": "date",
+      "description": "Optional deadline"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Reflection notes"
+    },
+    "completed": {
+      "type": "boolean",
+      "default": false
+    },
+    "work_dates": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "date"
+      },
+      "description": "Dates when work was done on this goal"
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "completed": {
+            "type": "boolean"
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "description": "Action steps to achieve the goal"
+    },
+    "target_amount": {
+      "type": "number",
+      "description": "Target amount for financial goals"
+    },
+    "current_amount": {
+      "type": "number",
+      "default": 0,
+      "description": "Current amount saved/achieved for financial goals"
+    },
+    "linked_task_category": {
+      "type": "string",
+      "description": "Link to task category for auto-tracking"
+    },
+    "last_motivation_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Last time motivational prompt was shown"
+    }
+  },
+  "required": [
+    "title",
+    "category",
+    "time_horizon",
+    "priority"
+  ],
+  "rls": {
+    "create": {
+      "created_by": "{{user.email}}"
+    },
+    "read": {
+      "created_by": "{{user.email}}"
+    },
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    },
+    "write": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

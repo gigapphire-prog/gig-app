@@ -1,0 +1,117 @@
+{
+  "name": "DreamTrip",
+  "type": "object",
+  "properties": {
+    "destination": {
+      "type": "string",
+      "description": "Dream destination name"
+    },
+    "country": {
+      "type": "string",
+      "description": "Country name"
+    },
+    "continent": {
+      "type": "string",
+      "enum": [
+        "Europe",
+        "Asia",
+        "North America",
+        "South America",
+        "Africa",
+        "Oceania",
+        "Antarctica"
+      ],
+      "description": "Continent"
+    },
+    "target_budget": {
+      "type": "number",
+      "description": "Target budget for the trip"
+    },
+    "saved_amount": {
+      "type": "number",
+      "default": 0,
+      "description": "Amount saved so far"
+    },
+    "currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "HUF",
+        "GBP",
+        "CNY",
+        "JPY"
+      ],
+      "default": "USD",
+      "description": "Currency"
+    },
+    "target_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Target travel date"
+    },
+    "duration_days": {
+      "type": "number",
+      "description": "Planned duration in days"
+    },
+    "interests": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Travel interests and activities"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Notes and why you want to visit"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "default": "medium",
+      "description": "Priority level"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "planning",
+        "saving",
+        "booked",
+        "completed"
+      ],
+      "default": "planning",
+      "description": "Trip planning status"
+    },
+    "ai_suggestions": {
+      "type": "string",
+      "description": "AI-generated suggestions for the trip"
+    }
+  },
+  "required": [
+    "destination",
+    "country",
+    "continent",
+    "target_budget"
+  ],
+  "rls": {
+    "create": {
+      "created_by": "{{user.email}}"
+    },
+    "read": {
+      "created_by": "{{user.email}}"
+    },
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    },
+    "write": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

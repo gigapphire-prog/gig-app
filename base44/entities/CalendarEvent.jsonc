@@ -1,0 +1,93 @@
+{
+  "name": "CalendarEvent",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Event title"
+    },
+    "description": {
+      "type": "string",
+      "description": "Event description"
+    },
+    "start_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Event start date and time"
+    },
+    "end_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Event end date and time"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "event",
+        "reminder",
+        "meeting",
+        "deadline",
+        "birthday",
+        "holiday",
+        "other"
+      ],
+      "default": "event",
+      "description": "Event category"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "default": "medium",
+      "description": "Priority level"
+    },
+    "reminder": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether to show reminder"
+    },
+    "completed": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether event is completed"
+    },
+    "color": {
+      "type": "string",
+      "enum": [
+        "orange",
+        "red",
+        "green",
+        "blue",
+        "purple",
+        "yellow",
+        "gray"
+      ],
+      "default": "orange",
+      "description": "Event color"
+    }
+  },
+  "required": [
+    "title",
+    "start_date"
+  ],
+  "rls": {
+    "create": {
+      "created_by": "{{user.email}}"
+    },
+    "read": {
+      "created_by": "{{user.email}}"
+    },
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    },
+    "write": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

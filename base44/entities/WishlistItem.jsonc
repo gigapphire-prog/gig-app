@@ -1,0 +1,91 @@
+{
+  "name": "WishlistItem",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "material",
+        "subscription",
+        "experience",
+        "future_purchase"
+      ],
+      "description": "Item category"
+    },
+    "price": {
+      "type": "number",
+      "description": "Price"
+    },
+    "currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "HUF",
+        "GBP",
+        "CNY",
+        "JPY"
+      ],
+      "default": "USD",
+      "description": "Currency"
+    },
+    "price_huf": {
+      "type": "number",
+      "description": "Price converted to HUF"
+    },
+    "subscription_period": {
+      "type": "string",
+      "enum": [
+        "monthly",
+        "three_monthly",
+        "yearly"
+      ],
+      "description": "Subscription billing period (only for subscription category)"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    "notes": {
+      "type": "string"
+    },
+    "purchased": {
+      "type": "boolean",
+      "default": false
+    },
+    "link": {
+      "type": "string",
+      "description": "Product link"
+    }
+  },
+  "required": [
+    "name",
+    "category",
+    "price",
+    "priority"
+  ],
+  "rls": {
+    "create": {
+      "created_by": "{{user.email}}"
+    },
+    "read": {
+      "created_by": "{{user.email}}"
+    },
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    },
+    "write": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

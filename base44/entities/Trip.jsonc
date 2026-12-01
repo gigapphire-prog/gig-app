@@ -1,0 +1,95 @@
+{
+  "name": "Trip",
+  "type": "object",
+  "properties": {
+    "destination": {
+      "type": "string",
+      "description": "Destination name"
+    },
+    "country": {
+      "type": "string",
+      "description": "Country name"
+    },
+    "continent": {
+      "type": "string",
+      "enum": [
+        "Europe",
+        "Asia",
+        "North America",
+        "South America",
+        "Africa",
+        "Oceania",
+        "Antarctica"
+      ],
+      "description": "Continent"
+    },
+    "latitude": {
+      "type": "number"
+    },
+    "longitude": {
+      "type": "number"
+    },
+    "arrival_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Arrival date"
+    },
+    "departure_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Departure date"
+    },
+    "days_spent": {
+      "type": "number",
+      "description": "Total days spent (auto-calculated)"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Travel memories and notes"
+    },
+    "mood_rating": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 5,
+      "description": "Experience rating 1-5"
+    },
+    "photo_urls": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Array of photo URLs"
+    },
+    "highlights": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Key experience tags and highlights"
+    }
+  },
+  "required": [
+    "destination",
+    "country",
+    "continent",
+    "arrival_date",
+    "departure_date"
+  ],
+  "rls": {
+    "create": {
+      "created_by": "{{user.email}}"
+    },
+    "read": {
+      "created_by": "{{user.email}}"
+    },
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    },
+    "write": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "name": "Commission",
+  "type": "object",
+  "properties": {
+    "job_id": {
+      "type": "string"
+    },
+    "payment_id": {
+      "type": "string"
+    },
+    "worker_id": {
+      "type": "string"
+    },
+    "rate": {
+      "type": "number"
+    },
+    "amount": {
+      "type": "number"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "recorded",
+        "paid",
+        "refunded"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "orange"
+      ],
+      "default": "recorded"
+    }
+  },
+  "required": [
+    "job_id",
+    "amount"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

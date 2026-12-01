@@ -1,0 +1,97 @@
+{
+  "name": "Dispute",
+  "type": "object",
+  "properties": {
+    "job_id": {
+      "type": "string"
+    },
+    "job_title": {
+      "type": "string"
+    },
+    "raised_by_id": {
+      "type": "string"
+    },
+    "raised_by_name": {
+      "type": "string"
+    },
+    "raised_by_role": {
+      "type": "string",
+      "enum": [
+        "customer",
+        "worker"
+      ],
+      "enumColors": [
+        "blue",
+        "orange"
+      ]
+    },
+    "against_id": {
+      "type": "string"
+    },
+    "reason": {
+      "type": "string"
+    },
+    "details": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "investigating",
+        "resolved_customer",
+        "resolved_worker",
+        "closed"
+      ],
+      "enumColors": [
+        "red",
+        "yellow",
+        "green",
+        "green",
+        "gray"
+      ],
+      "default": "open"
+    },
+    "resolution_notes": {
+      "type": "string"
+    },
+    "resolved_by": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "job_id",
+    "raised_by_id",
+    "reason"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.raised_by_id": "{{user.id}}"
+        },
+        {
+          "data.against_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

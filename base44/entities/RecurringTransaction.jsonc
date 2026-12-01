@@ -1,0 +1,111 @@
+{
+  "name": "RecurringTransaction",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "income",
+        "expense"
+      ],
+      "description": "Transaction type"
+    },
+    "amount": {
+      "type": "number",
+      "description": "Amount"
+    },
+    "currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "HUF",
+        "GBP",
+        "CNY",
+        "JPY"
+      ],
+      "default": "USD",
+      "description": "Currency"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "salary",
+        "freelance",
+        "investment",
+        "gift",
+        "food",
+        "transport",
+        "entertainment",
+        "shopping",
+        "bills",
+        "health",
+        "travel",
+        "education",
+        "savings",
+        "other"
+      ],
+      "description": "Transaction category"
+    },
+    "description": {
+      "type": "string"
+    },
+    "frequency": {
+      "type": "string",
+      "enum": [
+        "daily",
+        "weekly",
+        "biweekly",
+        "monthly",
+        "quarterly",
+        "yearly"
+      ],
+      "default": "monthly",
+      "description": "Recurrence frequency"
+    },
+    "start_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Start date of recurrence"
+    },
+    "end_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Optional end date"
+    },
+    "active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether this recurring transaction is active"
+    },
+    "last_processed": {
+      "type": "string",
+      "format": "date",
+      "description": "Last date this was processed"
+    }
+  },
+  "required": [
+    "type",
+    "amount",
+    "category",
+    "frequency",
+    "start_date"
+  ],
+  "rls": {
+    "create": {
+      "created_by": "{{user.email}}"
+    },
+    "read": {
+      "created_by": "{{user.email}}"
+    },
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    },
+    "write": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

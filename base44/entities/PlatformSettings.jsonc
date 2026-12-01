@@ -1,0 +1,66 @@
+{
+  "name": "PlatformSettings",
+  "type": "object",
+  "properties": {
+    "commission_rate": {
+      "type": "number",
+      "default": 20
+    },
+    "subscription_price": {
+      "type": "number",
+      "default": 14
+    },
+    "subscriptions_enabled": {
+      "type": "boolean",
+      "default": true
+    },
+    "subscription_required": {
+      "type": "boolean",
+      "default": false
+    },
+    "promo_access_enabled": {
+      "type": "boolean",
+      "default": false
+    },
+    "same_day_enabled": {
+      "type": "boolean",
+      "default": true
+    },
+    "booking_lead_hours": {
+      "type": "number",
+      "default": 2
+    },
+    "cancellation_window_hours": {
+      "type": "number",
+      "default": 24
+    },
+    "announcement": {
+      "type": "string"
+    },
+    "support_email": {
+      "type": "string"
+    },
+    "launch_state": {
+      "type": "string",
+      "default": "Arizona"
+    }
+  },
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

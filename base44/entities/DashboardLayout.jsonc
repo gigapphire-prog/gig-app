@@ -1,0 +1,48 @@
+{
+  "name": "DashboardLayout",
+  "type": "object",
+  "properties": {
+    "widget_order": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Order of widgets on dashboard"
+    },
+    "visible_widgets": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "List of visible widget IDs"
+    },
+    "dock_stats_order": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Order of dock stats"
+    }
+  },
+  "required": [
+    "widget_order",
+    "visible_widgets"
+  ],
+  "rls": {
+    "create": {
+      "created_by": "{{user.email}}"
+    },
+    "read": {
+      "created_by": "{{user.email}}"
+    },
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    },
+    "write": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

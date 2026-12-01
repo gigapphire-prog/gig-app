@@ -1,0 +1,260 @@
+{
+  "name": "Job",
+  "type": "object",
+  "properties": {
+    "customer_id": {
+      "type": "string"
+    },
+    "customer_email": {
+      "type": "string"
+    },
+    "customer_name": {
+      "type": "string"
+    },
+    "customer_phone": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "trade": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "address": {
+      "type": "string"
+    },
+    "city": {
+      "type": "string"
+    },
+    "zip": {
+      "type": "string"
+    },
+    "preferred_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "preferred_time": {
+      "type": "string"
+    },
+    "duration_hours": {
+      "type": "number"
+    },
+    "budget": {
+      "type": "number"
+    },
+    "urgency": {
+      "type": "string",
+      "enum": [
+        "same_day",
+        "next_day",
+        "scheduled",
+        "flexible"
+      ],
+      "enumColors": [
+        "red",
+        "orange",
+        "blue",
+        "gray"
+      ],
+      "default": "scheduled"
+    },
+    "schedule_option": {
+      "type": "string",
+      "enum": [
+        "today",
+        "tomorrow",
+        "future",
+        "week",
+        "month"
+      ],
+      "enumColors": [
+        "red",
+        "orange",
+        "blue",
+        "purple",
+        "gray"
+      ],
+      "default": "future"
+    },
+    "photos": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "required_skills": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "instructions": {
+      "type": "string"
+    },
+    "booking_mode": {
+      "type": "string",
+      "enum": [
+        "find_worker",
+        "post_job",
+        "direct"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "green"
+      ],
+      "default": "post_job"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "posted",
+        "applications_received",
+        "worker_selected",
+        "booking_confirmed",
+        "on_the_way",
+        "in_progress",
+        "completed",
+        "awaiting_approval",
+        "payment_processing",
+        "paid",
+        "cancelled",
+        "disputed"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "purple",
+        "purple",
+        "green",
+        "orange",
+        "orange",
+        "green",
+        "yellow",
+        "blue",
+        "green",
+        "red",
+        "red"
+      ],
+      "default": "posted"
+    },
+    "assigned_worker_id": {
+      "type": "string"
+    },
+    "assigned_worker_email": {
+      "type": "string"
+    },
+    "assigned_worker_name": {
+      "type": "string"
+    },
+    "assigned_worker_photo": {
+      "type": "string"
+    },
+    "quoted_amount": {
+      "type": "number"
+    },
+    "commission_rate": {
+      "type": "number"
+    },
+    "commission_amount": {
+      "type": "number"
+    },
+    "worker_earnings": {
+      "type": "number"
+    },
+    "payment_status": {
+      "type": "string",
+      "enum": [
+        "unpaid",
+        "authorized",
+        "processing",
+        "paid",
+        "refunded",
+        "disputed"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "yellow",
+        "green",
+        "orange",
+        "red"
+      ],
+      "default": "unpaid"
+    },
+    "scheduled_start": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "customer_approved": {
+      "type": "boolean",
+      "default": false
+    },
+    "completion_photos": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "cancellation_reason": {
+      "type": "string"
+    },
+    "completion_notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "customer_id",
+    "title",
+    "trade",
+    "description"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.assigned_worker_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.assigned_worker_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

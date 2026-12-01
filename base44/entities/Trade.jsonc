@@ -1,0 +1,100 @@
+{
+  "name": "Trade",
+  "type": "object",
+  "properties": {
+    "instrument": {
+      "type": "string",
+      "description": "Trading instrument (e.g., AAPL, EURUSD)"
+    },
+    "date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Trade date and time"
+    },
+    "direction": {
+      "type": "string",
+      "enum": [
+        "long",
+        "short"
+      ],
+      "description": "Trade direction"
+    },
+    "entry_price": {
+      "type": "number",
+      "description": "Entry price"
+    },
+    "exit_price": {
+      "type": "number",
+      "description": "Exit price"
+    },
+    "position_size": {
+      "type": "number",
+      "description": "Position size/quantity"
+    },
+    "profit_loss": {
+      "type": "number",
+      "description": "Profit/loss amount"
+    },
+    "currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "HUF",
+        "GBP",
+        "CNY",
+        "JPY"
+      ],
+      "default": "USD",
+      "description": "Currency"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "win",
+        "loss",
+        "breakeven"
+      ],
+      "description": "Trade outcome"
+    },
+    "strategy": {
+      "type": "string",
+      "description": "Trading strategy used"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Trade rationale and notes"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Trade tags"
+    }
+  },
+  "required": [
+    "instrument",
+    "date",
+    "direction",
+    "entry_price",
+    "position_size"
+  ],
+  "rls": {
+    "create": {
+      "created_by": "{{user.email}}"
+    },
+    "read": {
+      "created_by": "{{user.email}}"
+    },
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    },
+    "write": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

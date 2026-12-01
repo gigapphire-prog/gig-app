@@ -1,0 +1,71 @@
+{
+  "name": "Budget",
+  "type": "object",
+  "properties": {
+    "category": {
+      "type": "string",
+      "enum": [
+        "food",
+        "transport",
+        "entertainment",
+        "shopping",
+        "bills",
+        "health",
+        "travel",
+        "education",
+        "other"
+      ],
+      "description": "Budget category"
+    },
+    "monthly_limit": {
+      "type": "number",
+      "description": "Monthly spending limit"
+    },
+    "currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "HUF",
+        "GBP",
+        "CNY",
+        "JPY"
+      ],
+      "default": "USD",
+      "description": "Currency"
+    },
+    "alert_threshold": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "default": 80,
+      "description": "Alert when spending reaches this percentage"
+    },
+    "active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether this budget is active"
+    }
+  },
+  "required": [
+    "category",
+    "monthly_limit"
+  ],
+  "rls": {
+    "create": {
+      "created_by": "{{user.email}}"
+    },
+    "read": {
+      "created_by": "{{user.email}}"
+    },
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    },
+    "write": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

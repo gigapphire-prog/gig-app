@@ -1,0 +1,95 @@
+{
+  "name": "Bet",
+  "type": "object",
+  "properties": {
+    "sport": {
+      "type": "string",
+      "description": "Sport type"
+    },
+    "event": {
+      "type": "string",
+      "description": "Event description"
+    },
+    "bet_type": {
+      "type": "string",
+      "description": "Type of bet (e.g., moneyline, spread, over/under)"
+    },
+    "odds": {
+      "type": "number",
+      "description": "Betting odds"
+    },
+    "stake": {
+      "type": "number",
+      "description": "Amount wagered"
+    },
+    "currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "HUF",
+        "GBP",
+        "CNY",
+        "JPY"
+      ],
+      "default": "USD",
+      "description": "Currency"
+    },
+    "result": {
+      "type": "string",
+      "enum": [
+        "win",
+        "loss",
+        "pending",
+        "push"
+      ],
+      "description": "Bet result"
+    },
+    "profit_loss": {
+      "type": "number",
+      "description": "Profit or loss amount"
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "description": "Bet date"
+    },
+    "risk_level": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "description": "Risk assessment"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Bet notes and reasoning"
+    }
+  },
+  "required": [
+    "sport",
+    "event",
+    "odds",
+    "stake",
+    "date"
+  ],
+  "rls": {
+    "create": {
+      "created_by": "{{user.email}}"
+    },
+    "read": {
+      "created_by": "{{user.email}}"
+    },
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    },
+    "write": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

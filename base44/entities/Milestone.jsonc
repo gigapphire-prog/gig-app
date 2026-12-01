@@ -1,0 +1,78 @@
+{
+  "name": "Milestone",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Milestone title"
+    },
+    "description": {
+      "type": "string",
+      "description": "Detailed description"
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date of the milestone"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "career",
+        "personal",
+        "family",
+        "travel",
+        "achievement",
+        "relationship",
+        "education",
+        "health",
+        "financial",
+        "creative",
+        "other"
+      ],
+      "default": "personal",
+      "description": "Milestone category"
+    },
+    "photo_url": {
+      "type": "string",
+      "description": "Optional photo URL"
+    },
+    "color": {
+      "type": "string",
+      "enum": [
+        "orange",
+        "red",
+        "yellow",
+        "green",
+        "blue",
+        "purple",
+        "pink",
+        "gray"
+      ],
+      "default": "orange",
+      "description": "Card color theme"
+    }
+  },
+  "required": [
+    "title",
+    "date",
+    "category"
+  ],
+  "rls": {
+    "create": {
+      "created_by": "{{user.email}}"
+    },
+    "read": {
+      "created_by": "{{user.email}}"
+    },
+    "update": {
+      "created_by": "{{user.email}}"
+    },
+    "delete": {
+      "created_by": "{{user.email}}"
+    },
+    "write": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}
