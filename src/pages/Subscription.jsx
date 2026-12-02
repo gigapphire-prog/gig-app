@@ -6,6 +6,7 @@ import StatusBadge from '@/components/gig/StatusBadge';
 import BillingHistory from '@/components/subscription/BillingHistory';
 import { useSubscription, countdown } from '@/lib/subscription';
 import { money, formatDate } from '@/lib/gig';
+import { launchCheckout } from '@/lib/checkout';
 
 export default function Subscription() {
   const { user } = useAuth();
@@ -26,11 +27,16 @@ export default function Subscription() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('checkout') !== 'success' || !user) return;
+    const sessionId = params.get('session_id') || '';
     setBusy('confirm');
-    base44.functions.invoke('confirmPayment', {})
+    base44.functions.invoke('subscriptionOps', { action: 'confirm_checkout', session_id: sessionId })
+      .then((res) => {
+        if (res.data?.error) throw new Error(res.data.error);
+        if (res.data?.pending) setNote('Payment is still processing. This page updates as soon as Stripe confirms it.');
+        else setNote('Payment confirmed. Your membership is active.');
+      })
       .then(() => refresh())
-      .then(() => setNote('Payment confirmed. Your membership status is up to date.'))
-      .catch(() => setNote('Checkout completed. Refresh in a moment if your status has not updated.'))
+      .catch((err) => setNote(err.response?.data?.error || err.message || 'Checkout completed. Refresh in a moment if your status has not updated.'))
       .finally(() => setBusy(''));
     window.history.replaceState({}, '', '/subscription');
   }, [user, refresh]);
@@ -54,12 +60,11 @@ export default function Subscription() {
     setBusy('checkout');
     setError('');
     try {
-      const res = await base44.functions.invoke('create-checkout', { kind: 'subscription' });
-      if (res.data?.redirectUrl) {
-        window.location.href = res.data.redirectUrl;
-        return;
-      }
-      setError(res.data?.error || 'Checkout is not available right now.');
+      await launchCheckout(async () => {
+        const res = await base44.functions.invoke('create-checkout', { kind: 'subscription' });
+        if (res.data?.error) throw new Error(res.data.error);
+        return res.data?.url || res.data?.redirectUrl;
+      });
     } catch (err) {
       setError(err.response?.data?.error || err.message || 'Checkout is not available right now.');
     } finally {

@@ -2,10 +2,12 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { notify, getSettings, getWorkerForUser } from '../../shared/gig.ts';
 import {
   accessFor,
+  applyProviderEvent,
   currentSubscription,
   ensureTrial,
   isEnded,
 } from '../../shared/subscriptions.ts';
+import { getSubscription, stripeRequest } from '../../shared/stripe.ts';
 
 const arr = (value) => (Array.isArray(value) ? value : (value?.items || []));
 
@@ -31,6 +33,50 @@ export default async function (req) {
         settings,
         owner_type: subscription?.owner_type || ownerType,
       });
+    }
+
+    // Confirms a Stripe checkout with Stripe itself before granting anything.
+    if (action === 'confirm_checkout') {
+      const sessionId = String(body.session_id || '');
+      if (!sessionId) return Response.json({ error: 'Missing checkout session' }, { status: 400 });
+      const payments = arr(await base44.asServiceRole.entities.Payment.filter({ checkout_id: sessionId }));
+      const payment = payments.find((p) => p.customer_id === user.id || p.worker_id === user.id);
+      if (!payment) return Response.json({ error: 'Checkout not found for this account' }, { status: 404 });
+
+      if (payment.status !== 'succeeded') {
+        const session = await stripeRequest(`/checkout/sessions/${sessionId}`);
+        const paid = session.status === 'complete' && ['paid', 'no_payment_required'].includes(session.payment_status);
+        if (!paid) {
+          const pending = await currentSubscription(base44, user.id);
+          return Response.json({ ok: false, pending: true, access: accessFor(pending, settings), settings });
+        }
+        const stripeSubscription = await getSubscription(session.subscription);
+        const periodEnd = stripeSubscription?.current_period_end
+          ? new Date(stripeSubscription.current_period_end * 1000).toISOString()
+          : undefined;
+        await applyProviderEvent(base44, {
+          userId: user.id,
+          userEmail: user.email,
+          userName: user.full_name,
+          ownerType: payment.worker_id === user.id ? 'worker' : 'customer',
+          status: 'active',
+          paymentStatus: 'succeeded',
+          amount: Number(payment.amount) || 0,
+          providerSubscriptionId: session.subscription || '',
+          providerCustomerId: session.customer || '',
+          checkoutId: session.id,
+          provider: 'stripe',
+          periodEnd,
+        });
+        await base44.asServiceRole.entities.Payment.update(payment.id, {
+          status: 'succeeded',
+          paid_at: new Date().toISOString(),
+          payment_reference: session.subscription || session.id,
+        });
+      }
+
+      const confirmed = await currentSubscription(base44, user.id);
+      return Response.json({ ok: true, subscription: confirmed, access: accessFor(confirmed, settings), settings });
     }
 
     if (settings.subscriptions_enabled === false) {

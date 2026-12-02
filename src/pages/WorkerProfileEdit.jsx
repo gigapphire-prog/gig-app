@@ -160,9 +160,12 @@ export default function WorkerProfileEdit() {
     setSubBusy(true);
     setSubNote('');
     try {
-      const res = await base44.functions.invoke('create-checkout', { kind: 'subscription' });
-      if (res.data?.redirectUrl) { window.location.href = res.data.redirectUrl; return; }
-      setSubNote(res.data?.error || 'Subscription checkout is not available yet.');
+      const { launchCheckout } = await import('@/lib/checkout');
+      await launchCheckout(async () => {
+        const res = await base44.functions.invoke('create-checkout', { kind: 'subscription' });
+        if (res.data?.error) throw new Error(res.data.error);
+        return res.data?.url || res.data?.redirectUrl;
+      });
     } catch (err) {
       setSubNote(err.response?.data?.error || err.message || 'Subscription checkout is not available yet.');
     } finally {
@@ -348,7 +351,7 @@ export default function WorkerProfileEdit() {
             </div>
           )}
           {subNote && <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-[11.5px] text-amber-800">{subNote}</p>}
-          <p className="mt-2 text-[10.5px] text-brand-ink/40">Subscribed workers pay 0% commission on jobs they take. Billing runs monthly through Base44 Payments and starts only when you subscribe.</p>
+          <p className="mt-2 text-[10.5px] text-brand-ink/40">Subscribed workers pay 0% commission on jobs they take. Billing runs monthly through Stripe and starts only when you subscribe.</p>
         </section>
       )}
 
