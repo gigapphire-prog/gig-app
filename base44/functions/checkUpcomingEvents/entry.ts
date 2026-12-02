@@ -1,13 +1,14 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { notify } from '../../shared/gig.ts';
+import { syncProfile } from '../../shared/subscriptions.ts';
 
 const arr = (value) => (Array.isArray(value) ? value : (value?.items || []));
 const HOUR = 3600 * 1000;
 
-async function setWorkerSubscription(base44, userId, status) {
-  const worker = arr(await base44.asServiceRole.entities.WorkerProfile.filter({ user_id: userId }))[0];
-  if (worker) await base44.asServiceRole.entities.WorkerProfile.update(worker.id, { subscription_status: status }).catch(() => {});
-  return worker;
+async function setProfileSubscription(base44, sub, status) {
+  const userId = sub.user_id || sub.worker_id;
+  const ownerType = sub.owner_type || (sub.worker_id ? 'worker' : 'customer');
+  await syncProfile(base44, userId, ownerType, status);
 }
 
 // Marketplace maintenance sweep, run by an administrator: trial and billing-period
@@ -24,38 +25,76 @@ export default async function (req) {
 
     const trials = arr(await base44.asServiceRole.entities.Subscription.filter({ status: 'trialing' }));
     for (const sub of trials) {
+      const userId = sub.user_id || sub.worker_id;
       const end = sub.trial_ends_at ? new Date(sub.trial_ends_at).getTime() : 0;
-      if (!end || end > now) continue;
-      await base44.asServiceRole.entities.Subscription.update(sub.id, { status: 'past_due' });
-      await setWorkerSubscription(base44, sub.worker_id, 'past_due');
-      await notify(
-        base44,
-        sub.worker_id,
-        'subscription_trial_ended',
-        'Your free trial ended',
-        'Your GIG worker trial has ended. Subscribe to keep the 0% commission rate on jobs you take.',
-        '/worker-profile',
-        sub.worker_email,
-      );
-      results.trialsExpired += 1;
+      if (!end) continue;
+      if (end <= now) {
+        const endedStatus = sub.cancel_at_period_end ? 'cancelled' : 'past_due';
+        await base44.asServiceRole.entities.Subscription.update(sub.id, { status: endedStatus });
+        await setProfileSubscription(base44, sub, endedStatus);
+        await notify(
+          base44,
+          userId,
+          'subscription_trial_ended',
+          'Your free trial ended',
+          sub.cancel_at_period_end
+            ? 'Your GIG trial ended and the membership is cancelled. No charge was made. You can restart a plan any time.'
+            : 'Your GIG free trial has ended. Add a payment method on your membership page to keep using GIG features. Your account and information are kept.',
+          '/subscription',
+          sub.user_email || sub.worker_email,
+        );
+        results.trialsExpired += 1;
+        continue;
+      }
+      if (end - now <= 24 * HOUR && !sub.trial_reminder_sent) {
+        await base44.asServiceRole.entities.Subscription.update(sub.id, { trial_reminder_sent: true });
+        await notify(
+          base44,
+          userId,
+          'subscription_trial_ending',
+          'Your free trial ends tomorrow',
+          `Your GIG trial ends on ${new Date(end).toLocaleDateString('en-US')}. After that it renews at $${Number(sub.price || 14.99).toFixed(2)}/month unless you cancel.`,
+          '/subscription',
+          sub.user_email || sub.worker_email,
+        );
+      }
     }
 
     const actives = arr(await base44.asServiceRole.entities.Subscription.filter({ status: 'active' }));
     for (const sub of actives) {
+      const userId = sub.user_id || sub.worker_id;
       const end = sub.current_period_end ? new Date(sub.current_period_end).getTime() : 0;
-      if (!end || end > now) continue;
-      await base44.asServiceRole.entities.Subscription.update(sub.id, { status: 'past_due' });
-      await setWorkerSubscription(base44, sub.worker_id, 'past_due');
-      await notify(
-        base44,
-        sub.worker_id,
-        'subscription_past_due',
-        'Subscription payment due',
-        'Your GIG worker subscription period has ended. Renew to keep the 0% commission rate.',
-        '/worker-profile',
-        sub.worker_email,
-      );
-      results.subscriptionsLapsed += 1;
+      if (!end) continue;
+      if (end <= now) {
+        const endedStatus = sub.cancel_at_period_end ? 'cancelled' : 'past_due';
+        await base44.asServiceRole.entities.Subscription.update(sub.id, { status: endedStatus });
+        await setProfileSubscription(base44, sub, endedStatus);
+        await notify(
+          base44,
+          userId,
+          'subscription_past_due',
+          sub.cancel_at_period_end ? 'Membership ended' : 'Membership payment due',
+          sub.cancel_at_period_end
+            ? 'Your cancelled GIG membership has ended. No further charges were made.'
+            : 'Your GIG membership period ended and the renewal payment was not confirmed. Update your payment method to restore access.',
+          '/subscription',
+          sub.user_email || sub.worker_email,
+        );
+        results.subscriptionsLapsed += 1;
+        continue;
+      }
+      if (end - now <= 3 * 24 * HOUR && !sub.renewal_reminder_sent) {
+        await base44.asServiceRole.entities.Subscription.update(sub.id, { renewal_reminder_sent: true });
+        await notify(
+          base44,
+          userId,
+          'subscription_renewal_upcoming',
+          'Membership renews soon',
+          `Your GIG membership renews on ${new Date(end).toLocaleDateString('en-US')} for $${Number(sub.price || 14.99).toFixed(2)}. Cancel any time before then to avoid the charge.`,
+          '/subscription',
+          sub.user_email || sub.worker_email,
+        );
+      }
     }
 
     const bookings = arr(await base44.asServiceRole.entities.Booking.filter({ status: 'confirmed' }));

@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { notify } from '../../shared/gig.ts';
+import { applyProviderEvent } from '../../shared/subscriptions.ts';
 
 const arr = (value) => (Array.isArray(value) ? value : (value?.items || []));
 
@@ -43,40 +44,31 @@ async function grantJobPayment(base44, payment, purchase) {
   return 'granted';
 }
 
-async function grantSubscription(base44, payment) {
+async function grantSubscription(base44, payment, purchase) {
   if (payment.status === 'succeeded') return 'already_granted';
+  const userId = payment.customer_id || payment.worker_id;
+  const user = await base44.asServiceRole.entities.User.get(userId).catch(() => null);
+  const ownerType = user?.account_type === 'worker' ? 'worker' : 'customer';
+  // Idempotent: applyProviderEvent only advances the billing period, it never charges again.
+  await applyProviderEvent(base44, {
+    userId,
+    userEmail: payment.customer_email || payment.worker_email,
+    userName: user?.full_name || '',
+    ownerType,
+    status: 'active',
+    paymentStatus: 'succeeded',
+    paymentReference: purchase?.payment_id || payment.payment_reference || '',
+    amount: Number(payment.amount) || 0,
+    providerSubscriptionId: purchase?.subscription_id || '',
+    providerCustomerId: purchase?.customer_id || '',
+    checkoutId: payment.checkout_id || '',
+    provider: 'base44_payments',
+  });
   await base44.asServiceRole.entities.Payment.update(payment.id, {
     status: 'succeeded',
     paid_at: new Date().toISOString(),
-    payment_reference: '',
+    payment_reference: purchase?.payment_id || payment.payment_reference || '',
   });
-
-  const existing = await base44.asServiceRole.entities.Subscription.filter({ worker_id: payment.worker_id });
-  const list = arr(existing);
-  const periodEnd = new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString();
-  if (list.length) {
-    await base44.asServiceRole.entities.Subscription.update(list[0].id, {
-      status: 'active',
-      price: Number(payment.amount) || list[0].price,
-      current_period_end: periodEnd,
-    });
-  } else {
-    await base44.asServiceRole.entities.Subscription.create({
-      worker_id: payment.worker_id,
-      worker_email: payment.worker_email,
-      plan: 'GIG Worker Monthly',
-      price: Number(payment.amount) || 0,
-      status: 'active',
-      current_period_end: periodEnd,
-    });
-  }
-
-  const profiles = await base44.asServiceRole.entities.WorkerProfile.filter({ user_id: payment.worker_id });
-  const worker = arr(profiles)[0];
-  if (worker) {
-    await base44.asServiceRole.entities.WorkerProfile.update(worker.id, { subscription_status: 'active' });
-  }
-  await notify(base44, payment.worker_id, 'subscription_active', 'Subscription active', 'Your GIG worker subscription is active for the next billing period.', '/worker-profile');
   return 'granted';
 }
 

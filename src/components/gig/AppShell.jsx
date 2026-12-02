@@ -3,9 +3,10 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Menu, X, LayoutDashboard, PlusSquare, Search, ClipboardList, Wallet, MessageSquare,
   User, Briefcase, CalendarCheck, FileCheck2, CalendarDays, BadgeCheck, Users, ShieldCheck,
-  CreditCard, AlertTriangle, Tags, Settings, LogOut, Bell, MapPin, Activity,
+  CreditCard, AlertTriangle, Tags, Settings, LogOut, Bell, MapPin, Activity, Crown,
 } from 'lucide-react';
 import Logo from './Logo';
+import TrialBanner from '@/components/subscription/TrialBanner';
 import { useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -17,6 +18,7 @@ const CUSTOMER = [
   { label: 'My Jobs', to: '/my-jobs', icon: ClipboardList },
   { label: 'Messages', to: '/messages', icon: MessageSquare },
   { label: 'Payments', to: '/payments', icon: Wallet },
+  { label: 'Membership', to: '/subscription', icon: Crown },
   { label: 'Account', to: '/account', icon: User },
 ];
 
@@ -30,6 +32,7 @@ const WORKER = [
   { label: 'Verification', to: '/verification', icon: ShieldCheck },
   { label: 'Messages', to: '/messages', icon: MessageSquare },
   { label: 'Worker Profile', to: '/worker-profile', icon: Briefcase },
+  { label: 'Membership', to: '/subscription', icon: Crown },
   { label: 'Account', to: '/account', icon: User },
 ];
 
@@ -44,6 +47,7 @@ const ADMIN = [
   { label: 'Compliance Monitor', to: '/admin/compliance', icon: Activity },
   { label: 'Trades & Areas', to: '/admin/trades', icon: Tags },
   { label: 'Agreements', to: '/admin/agreements', icon: FileCheck2 },
+  { label: 'Subscriptions', to: '/admin/subscriptions', icon: CreditCard },
   { label: 'Settings', to: '/admin/settings', icon: Settings },
   { label: 'Messages', to: '/messages', icon: MessageSquare },
 ];
@@ -156,6 +160,7 @@ export default function AppShell({ children }) {
             <p className="hidden text-[13px] font-medium text-brand-ink/50 sm:block">
               {label} workspace
             </p>
+            <TrialBanner />
           </div>
           <div className="flex items-center gap-2">
             <div className="relative">

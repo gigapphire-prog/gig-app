@@ -76,6 +76,10 @@ export default function Onboarding() {
           });
         }
       }
+      // Every new account gets one 3-day free trial, recorded server-side.
+      await base44.functions
+        .invoke('subscriptionOps', { action: 'ensure_trial', owner_type: form.account_type })
+        .catch(() => {});
       sessionStorage.removeItem('gig_signup');
       navigate(form.account_type === 'worker' ? '/worker' : '/dashboard', { replace: true });
     } catch (err) {

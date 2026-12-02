@@ -38,6 +38,26 @@
       ],
       "default": "active"
     },
+    "subscription_status": {
+      "type": "string",
+      "enum": [
+        "none",
+        "trialing",
+        "active",
+        "past_due",
+        "cancelled",
+        "promo"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "green",
+        "yellow",
+        "red",
+        "purple"
+      ],
+      "default": "none"
+    },
     "notes": {
       "type": "string"
     }

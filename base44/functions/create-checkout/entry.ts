@@ -26,30 +26,49 @@ Deno.serve(async (req: Request) => {
 
   if (kind === "subscription") {
     const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
-    if (!user) return Response.json({ error: "Sign in to start a subscription" }, { status: 401 });
-    const profiles = await base44.asServiceRole.entities.WorkerProfile.filter({ user_id: user.id });
-    const worker = arr(profiles)[0];
-    if (!worker) return Response.json({ error: "Create a worker profile first" }, { status: 400 });
+    if (!user) return Response.json({ error: "Sign in to start a membership" }, { status: 401 });
+    const ownerType = user.account_type === "worker" ? "worker" : "customer";
+    if (ownerType === "worker") {
+      const worker = arr(await base44.asServiceRole.entities.WorkerProfile.filter({ user_id: user.id }))[0];
+      if (!worker) return Response.json({ error: "Create a worker profile first" }, { status: 400 });
+      if (worker.account_status === "suspended") return Response.json({ error: "Your worker account is suspended" }, { status: 403 });
+    } else {
+      const customer = arr(await base44.asServiceRole.entities.CustomerProfile.filter({ user_id: user.id }))[0];
+      if (!customer) return Response.json({ error: "Finish your customer profile first" }, { status: 400 });
+    }
     const settingsRows = await base44.asServiceRole.entities.PlatformSettings.list("-created_date", 1);
     const settings = arr(settingsRows)[0] || {};
     if (settings.subscriptions_enabled === false) {
       return Response.json({ error: "Subscriptions are currently disabled" }, { status: 400 });
     }
-    const price = Math.round(Number(settings.subscription_price || 14) * 100);
+    const subscriptions = arr(await base44.asServiceRole.entities.Subscription.filter({ user_id: user.id }));
+    const live = subscriptions.find((s) => ["trialing", "active", "promo"].includes(s.status) && !s.cancel_at_period_end);
+    if (live) return Response.json({ error: "You already have an active membership" }, { status: 409 });
+    // Never open a second checkout while one is still open for this person.
+    const openCheckouts = arr(await base44.asServiceRole.entities.Payment.filter({
+      customer_id: user.id,
+      purchase_type: "subscription",
+      status: { $in: ["pending", "processing"] },
+    }));
+    if (openCheckouts.length) {
+      return Response.json({ error: "You already have a membership checkout in progress. Finish it before starting another." }, { status: 409 });
+    }
+    const price = Math.round(Number(settings.subscription_price || 14.99) * 100);
     if (price < 50) return Response.json({ error: "Subscription price is below the payment minimum" }, { status: 400 });
-    items = [{ name: "GIG Worker Subscription", amount: price, quantity: 1, recurring: { frequency: "month" } }];
-    success_path = "/worker-profile?subscription=success";
+    const plan = ownerType === "worker" ? "GIG Worker Monthly" : "GIG Customer Monthly";
+    items = [{ name: plan, amount: price, quantity: 1, recurring: { frequency: "month" } }];
+    success_path = "/subscription?checkout=success";
     pending = {
       purchase_type: "subscription",
       job_id: "",
-      job_title: "Worker subscription",
+      job_title: plan,
       customer_id: user.id,
       customer_email: user.email,
-      worker_id: user.id,
-      worker_email: user.email,
+      worker_id: ownerType === "worker" ? user.id : "",
+      worker_email: ownerType === "worker" ? user.email : "",
       amount: price / 100,
       status: "pending",
-      description: "GIG worker monthly subscription",
+      description: `${plan} — monthly membership`,
     };
   } else {
     const jobId = String(body.job_id ?? "");

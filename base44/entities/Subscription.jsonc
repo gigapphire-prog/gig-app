@@ -2,6 +2,27 @@
   "name": "Subscription",
   "type": "object",
   "properties": {
+    "user_id": {
+      "type": "string"
+    },
+    "user_email": {
+      "type": "string"
+    },
+    "user_name": {
+      "type": "string"
+    },
+    "owner_type": {
+      "type": "string",
+      "enum": [
+        "customer",
+        "worker"
+      ],
+      "enumColors": [
+        "blue",
+        "purple"
+      ],
+      "default": "customer"
+    },
     "worker_id": {
       "type": "string"
     },
@@ -9,10 +30,12 @@
       "type": "string"
     },
     "plan": {
-      "type": "string"
+      "type": "string",
+      "default": "GIG Customer Monthly"
     },
     "price": {
-      "type": "number"
+      "type": "number",
+      "default": 14.99
     },
     "status": {
       "type": "string",
@@ -30,13 +53,25 @@
         "red",
         "purple"
       ],
-      "default": "active"
+      "default": "trialing"
     },
     "trial_started_at": {
       "type": "string",
       "format": "date-time"
     },
     "trial_ends_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "trial_used": {
+      "type": "boolean",
+      "default": false
+    },
+    "trial_reminder_sent": {
+      "type": "boolean",
+      "default": false
+    },
+    "current_period_start": {
       "type": "string",
       "format": "date-time"
     },
@@ -52,21 +87,69 @@
       "type": "string",
       "format": "date-time"
     },
+    "cancellation_reason": {
+      "type": "string"
+    },
+    "renewal_reminder_sent": {
+      "type": "boolean",
+      "default": false
+    },
+    "last_payment_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "last_payment_status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "succeeded",
+        "failed",
+        "refunded"
+      ],
+      "enumColors": [
+        "gray",
+        "green",
+        "red",
+        "orange"
+      ]
+    },
+    "last_payment_amount": {
+      "type": "number"
+    },
+    "payment_method_brand": {
+      "type": "string"
+    },
+    "payment_method_last4": {
+      "type": "string"
+    },
+    "provider": {
+      "type": "string"
+    },
+    "stripe_customer_id": {
+      "type": "string"
+    },
     "stripe_subscription_id": {
+      "type": "string"
+    },
+    "checkout_id": {
       "type": "string"
     }
   },
   "required": [
-    "worker_id"
+    "user_id",
+    "owner_type"
   ],
   "rls": {
     "read": {
       "$or": [
         {
-          "created_by_id": "{{user.id}}"
+          "data.user_id": "{{user.id}}"
         },
         {
           "data.worker_id": "{{user.id}}"
+        },
+        {
+          "created_by_id": "{{user.id}}"
         },
         {
           "user_condition": {
@@ -81,7 +164,7 @@
     "update": {
       "$or": [
         {
-          "created_by_id": "{{user.id}}"
+          "data.user_id": "{{user.id}}"
         },
         {
           "data.worker_id": "{{user.id}}"
