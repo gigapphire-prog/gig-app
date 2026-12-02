@@ -172,16 +172,34 @@ export function resolvePolicies(profile, rule) {
   };
 }
 
-export function requiredCredentialTypes(rule) {
-  if (!rule) return [];
-  const explicit = Array.isArray(rule.required_credential_types) ? rule.required_credential_types.filter(Boolean) : [];
+export function requiredCredentialTypes(rule, licenseForAllTrades = false) {
+  const explicit = Array.isArray(rule?.required_credential_types) ? rule.required_credential_types.filter(Boolean) : [];
   const implied = [
-    rule.license_required && 'license',
-    rule.certification_required && 'certification',
-    rule.insurance_required && 'insurance',
-    rule.business_registration_required && 'business',
+    rule?.license_required && 'license',
+    rule?.certification_required && 'certification',
+    rule?.insurance_required && 'insurance',
+    rule?.business_registration_required && 'business',
   ].filter(Boolean);
-  return Array.from(new Set([...explicit, ...implied]));
+  const types = new Set([...explicit, ...implied]);
+  if (licenseForAllTrades) types.add('license');
+  return Array.from(types);
+}
+
+// Platform policy: every trade in every state needs a license credential.
+let licensePolicyCache = { at: 0, value: false };
+export async function licenseRequiredForAllTrades(base44) {
+  const now = Date.now();
+  if (now - licensePolicyCache.at < 60000) return licensePolicyCache.value;
+  let value = false;
+  try {
+    const rows = await base44.asServiceRole.entities.PlatformSettings.list();
+    const settings = Array.isArray(rows) ? rows[0] : (rows?.items || [])[0];
+    value = Boolean(settings?.require_license_all_trades);
+  } catch (e) {
+    value = false;
+  }
+  licensePolicyCache = { at: now, value };
+  return value;
 }
 
 function credentialLabel(type, rule, trade) {
@@ -281,6 +299,7 @@ export async function evaluateCompliance(base44, { state, trade, city }) {
     };
   }
 
+  const licenseForAll = await licenseRequiredForAllTrades(base44);
   return {
     ...base,
     allowed: true,
@@ -290,12 +309,12 @@ export async function evaluateCompliance(base44, { state, trade, city }) {
     policies: resolvePolicies(profile, rule),
     reason: `Cleared for ${trade} in ${resolved.name}.`,
     requirements: {
-      license: Boolean(rule?.license_required),
+      license: Boolean(rule?.license_required) || licenseForAll,
       certification: Boolean(rule?.certification_required),
       insurance: Boolean(rule?.insurance_required),
       business_registration: Boolean(rule?.business_registration_required),
-      credential_types: requiredCredentialTypes(rule),
-      license_name: rule?.license_name || '',
+      credential_types: requiredCredentialTypes(rule, licenseForAll),
+      license_name: rule?.license_name || (licenseForAll ? `${trade} contractor license` : ''),
       certification_name: rule?.certification_name || '',
       insurance_minimum: rule?.insurance_minimum || '',
       local_requirements: rule?.local_requirements || '',
@@ -323,7 +342,7 @@ const isExpired = (cred) => Boolean(cred.expiration_date) && String(cred.expirat
 
 // Checks the worker holds every approved, unexpired credential the rule requires.
 export async function workerCredentialCheck(base44, workerId, trade, stateAbbr, rule) {
-  const types = requiredCredentialTypes(rule);
+  const types = requiredCredentialTypes(rule, await licenseRequiredForAllTrades(base44));
   if (!types.length) return { ok: true, missing: [], expired: [] };
 
   const rows = await base44.asServiceRole.entities.WorkerCredential.filter({ worker_id: workerId, trade });

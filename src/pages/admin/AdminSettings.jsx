@@ -147,6 +147,15 @@ export default function AdminSettings() {
           </section>
 
           <section className="rounded-xl border border-black/10 bg-white p-5">
+            <p className="font-display text-[15px] font-extrabold">Licensing policy</p>
+            <label className="mt-3 flex items-center justify-between rounded-lg border border-black/10 px-3 py-2.5 text-[12px]">
+              <span>Require a license for every trade, in every state</span>
+              <input type="checkbox" checked={Boolean(settings.require_license_all_trades)} onChange={(e) => update('require_license_all_trades', e.target.checked)} className="h-4 w-4 accent-[#FF6B00]" />
+            </label>
+            <p className="mt-2 text-[10.5px] text-brand-ink/40">When on, a worker cannot claim or book any trade without an approved license credential on file for that trade and state, even where the state rule does not list one.</p>
+          </section>
+
+          <section className="rounded-xl border border-black/10 bg-white p-5">
             <p className="font-display text-[15px] font-extrabold">Booking policies</p>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div>

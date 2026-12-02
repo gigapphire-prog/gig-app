@@ -16,6 +16,7 @@ export default function Verification() {
   const [credentials, setCredentials] = useState([]);
   const [records, setRecords] = useState([]);
   const [rules, setRules] = useState([]);
+  const [settings, setSettings] = useState(null);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState({ trade: '', credential_type: 'license', license_number: '', classification: '', issuing_authority: '', state: '', expiration_date: '' });
   const [fileUri, setFileUri] = useState('');
@@ -78,6 +79,7 @@ export default function Verification() {
     if (!user) return;
     base44.entities.TradeCategory.filter({ active: true }, { sort: 'sort_order' }).then((page) => setTrades(page.items || []));
     base44.entities.StateTradeRule.list().then((rows) => setRules(Array.isArray(rows) ? rows : (rows?.items || [])));
+    base44.entities.PlatformSettings.list().then((rows) => setSettings((Array.isArray(rows) ? rows[0] : (rows?.items || [])[0]) || null));
     load();
   }, [user]);
 
@@ -213,10 +215,11 @@ export default function Verification() {
     .map((name) => {
       const fromRules = ruleRequirements[name];
       const category = trades.find((t) => t.name === name);
-      if (!fromRules && !category?.requires_license) return null;
+      const licenseForAll = Boolean(settings?.require_license_all_trades);
+      if (!fromRules && !category?.requires_license && !licenseForAll) return null;
       return {
         name,
-        label: fromRules?.label || category?.required_credential_label || 'Trade license',
+        label: fromRules?.label || category?.required_credential_label || `${name} contractor license`,
         states: fromRules?.states || serviceStates,
       };
     })
