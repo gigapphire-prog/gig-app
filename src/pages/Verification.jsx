@@ -15,6 +15,7 @@ export default function Verification() {
   const [trades, setTrades] = useState([]);
   const [credentials, setCredentials] = useState([]);
   const [records, setRecords] = useState([]);
+  const [rules, setRules] = useState([]);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState({ trade: '', credential_type: 'license', license_number: '', classification: '', issuing_authority: '', state: '', expiration_date: '' });
   const [fileUri, setFileUri] = useState('');
@@ -76,6 +77,7 @@ export default function Verification() {
   useEffect(() => {
     if (!user) return;
     base44.entities.TradeCategory.filter({ active: true }, { sort: 'sort_order' }).then((page) => setTrades(page.items || []));
+    base44.entities.StateTradeRule.list().then((rows) => setRules(Array.isArray(rows) ? rows : (rows?.items || [])));
     load();
   }, [user]);
 
@@ -186,7 +188,39 @@ export default function Verification() {
     suspended: 'Your worker account is suspended. Contact GIG support for details.',
   };
 
-  const requiredTrades = trades.filter((t) => worker.trades?.includes(t.name) && t.requires_license);
+  const serviceStates = worker.service_states?.length ? worker.service_states : (worker.state ? [worker.state] : []);
+
+  // A trade only needs a credential where the state rule for that trade says so.
+  const ruleRequirements = {};
+  rules
+    .filter((r) => r.trade && serviceStates.includes(r.state_abbr))
+    .forEach((r) => {
+      const types = Array.from(new Set([
+        ...(Array.isArray(r.required_credential_types) ? r.required_credential_types : []),
+        ...(r.license_required ? ['license'] : []),
+        ...(r.certification_required ? ['certification'] : []),
+        ...(r.insurance_required ? ['insurance'] : []),
+        ...(r.business_registration_required ? ['business'] : []),
+      ].filter(Boolean)));
+      if (!types.length) return;
+      const entry = ruleRequirements[r.trade] || { label: '', states: [] };
+      entry.states = Array.from(new Set([...entry.states, r.state_abbr]));
+      entry.label = r.license_name || r.certification_name || entry.label;
+      ruleRequirements[r.trade] = entry;
+    });
+
+  const requiredTrades = (worker.trades || [])
+    .map((name) => {
+      const fromRules = ruleRequirements[name];
+      const category = trades.find((t) => t.name === name);
+      if (!fromRules && !category?.requires_license) return null;
+      return {
+        name,
+        label: fromRules?.label || category?.required_credential_label || 'Trade license',
+        states: fromRules?.states || serviceStates,
+      };
+    })
+    .filter(Boolean);
 
   return (
     <div className="mx-auto max-w-4xl">
@@ -210,13 +244,13 @@ export default function Verification() {
 
       {requiredTrades.length > 0 && (
         <div className="mb-5 rounded-xl border border-black/10 bg-white p-5">
-          <p className="flex items-center gap-2 text-[13px] font-semibold"><AlertTriangle className="h-4 w-4 text-brand-orange" /> Licensing required for your trades</p>
+          <p className="flex items-center gap-2 text-[13px] font-semibold"><AlertTriangle className="h-4 w-4 text-brand-orange" /> Credentials required for your trades</p>
           <div className="mt-2 space-y-1.5">
             {requiredTrades.map((t) => {
-              const approved = credentials.some((c) => c.trade === t.name && c.status === 'approved');
+              const approved = credentials.some((c) => c.trade === t.name && c.status === 'approved' && (!c.state || t.states.includes(c.state)));
               return (
-                <div key={t.id} className="flex items-center justify-between rounded-lg bg-brand-mist/60 px-3 py-2 text-[12px]">
-                  <span>{t.name} — {t.required_credential_label || 'Trade license'}</span>
+                <div key={t.name} className="flex items-center justify-between rounded-lg bg-brand-mist/60 px-3 py-2 text-[12px]">
+                  <span>{t.name} — {t.label}{t.states.length ? ` (${t.states.join(', ')})` : ''}</span>
                   <span className={approved ? 'font-semibold text-emerald-700' : 'font-semibold text-amber-700'}>{approved ? 'Approved credential on file' : 'Credential needed'}</span>
                 </div>
               );
