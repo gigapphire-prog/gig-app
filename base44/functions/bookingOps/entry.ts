@@ -3,6 +3,15 @@ import { notify, getSettings } from '../../shared/gig.ts';
 import { getStateProfile, getTradeRule } from '../../shared/compliance.ts';
 import { accessFor, currentSubscription } from '../../shared/subscriptions.ts';
 import {
+  cancellationMoney,
+  cancellationTier,
+  depositQuote,
+  feePermittedFor,
+  recordPenalty,
+  succeededPayments,
+  sumAmounts,
+} from '../../shared/payments.ts';
+import {
   HOLD_MINUTES,
   availableSlots,
   bookingRef,
@@ -116,6 +125,7 @@ export default async function (req) {
       }
 
       const quoted = Number(body.amount || 0) || Number(workerProfile.hourly_rate || 0) * duration || 0;
+      const deposit = depositQuote(settings, quoted, stateProfile);
       const job = await base44.asServiceRole.entities.Job.create({
         customer_id: user.id,
         customer_email: user.email,
@@ -171,6 +181,7 @@ export default async function (req) {
         status: 'awaiting_worker_acceptance',
         hold_expires_at: new Date(Date.now() + HOLD_MINUTES * 60 * 1000).toISOString(),
         payment_status: 'unpaid',
+        deposit_status: deposit.required ? 'pending' : 'not_required',
         customer_notes: body.notes || '',
       });
 
@@ -218,6 +229,16 @@ export default async function (req) {
         await base44.asServiceRole.entities.Booking.update(booking.id, { status: 'expired' });
         return Response.json({ error: 'This request expired. Ask the customer to book again.' }, { status: 409 });
       }
+      if (settings.worker_deposit_enabled && Number(settings.worker_deposit_amount || 0) > 0) {
+        const depositPaid = (await succeededPayments(base44, { worker_id: booking.worker_id, purchase_type: 'worker_deposit' })).length > 0;
+        if (!depositPaid) {
+          return Response.json({
+            error: 'A worker deposit is required before you can accept bookings. Review the terms and pay it from your Earnings page.',
+            requiresWorkerDeposit: true,
+          }, { status: 402 });
+        }
+      }
+
       const conflict = await findBookingConflict(base44, booking.worker_id, booking.scheduled_start, booking.scheduled_end, booking.id);
       if (conflict) {
         return Response.json({ error: `You already have a booking at ${fmt(conflict.scheduled_start)}` }, { status: 409 });
@@ -289,6 +310,53 @@ export default async function (req) {
           error: 'This booking is paid. Cancel it from the job page so the cancellation policy, fee and refund are applied.',
         }, { status: 409 });
       }
+      // The tier sets the fee, the state record decides whether a fee may be charged at all.
+      const resolvedState = await getStateProfile(base44, booking.state);
+      const stage = booking.status === 'in_progress' ? 'after_start' : booking.status === 'on_the_way' ? 'after_arrival' : '';
+      const tier = cancellationTier(settings, booking.scheduled_start, { stage });
+      const deposits = await succeededPayments(base44, { booking_id: booking.id, purchase_type: 'deposit' });
+      const paidDeposit = sumAmounts(deposits);
+      const feeAllowed = isCustomer && feePermittedFor(resolvedState?.profile);
+      const money = cancellationMoney(paidDeposit, feeAllowed ? tier.fee_percent : 0);
+
+      if (isCustomer && money.fee > 0) {
+        await recordPenalty(base44, {
+          user_id: booking.customer_id,
+          user_email: booking.customer_email,
+          user_role: 'customer',
+          booking_id: booking.id,
+          job_id: booking.job_id || '',
+          job_title: booking.job_title || '',
+          penalty_type: 'cancellation_fee',
+          amount: money.fee,
+          points: 0,
+          reason: `Customer cancelled ${tier.label.toLowerCase()}: ${body.reason || 'no reason given'}`,
+          tier_label: tier.label,
+          status: 'charged',
+          state: booking.state || '',
+          legal_basis: `State cancellation fee policy: ${resolvedState?.profile?.cancellation_fee_policy || 'not reviewed'}`,
+          recorded_by: user.email,
+        });
+      }
+      if (isWorker) {
+        await recordPenalty(base44, {
+          user_id: booking.worker_id,
+          user_email: booking.worker_email,
+          user_role: 'worker',
+          booking_id: booking.id,
+          job_id: booking.job_id || '',
+          job_title: booking.job_title || '',
+          penalty_type: 'reliability_points',
+          points: Number(settings.worker_cancel_penalty_points ?? 1),
+          amount: 0,
+          reason: body.reason || 'Worker cancelled an accepted booking',
+          tier_label: tier.label,
+          status: 'recorded',
+          state: booking.state || '',
+          recorded_by: user.email,
+        });
+      }
+
       const status = isWorker ? 'cancelled_by_worker' : 'cancelled_by_customer';
       const updated = await base44.asServiceRole.entities.Booking.update(booking.id, {
         status,
@@ -305,6 +373,24 @@ export default async function (req) {
           cancellation_reason: body.reason || '',
         });
       }
+      if (money.refund > 0 && deposits.length) {
+        await base44.asServiceRole.entities.Refund.create({
+          payment_id: deposits[0].id,
+          job_id: booking.job_id || '',
+          job_title: booking.job_title || '',
+          booking_id: booking.id,
+          customer_id: booking.customer_id || '',
+          customer_email: booking.customer_email || '',
+          worker_id: booking.worker_id || '',
+          amount: money.refund,
+          reason: `Cancellation refund (${tier.label}): ${body.reason || 'no reason given'}`,
+          refund_type: 'deposit',
+          status: 'requested',
+          requested_by: user.email,
+          admin_approved: false,
+        });
+      }
+
       const otherId = isWorker ? booking.customer_id : booking.worker_id;
       const otherEmail = isWorker ? booking.customer_email : booking.worker_email;
       await notify(
@@ -316,7 +402,11 @@ export default async function (req) {
         isWorker ? '/book' : '/schedule',
         otherEmail,
       );
-      return Response.json({ ok: true, booking: updated });
+      return Response.json({
+        ok: true,
+        booking: updated,
+        cancellation: { tier: tier.label, fee_percent: tier.fee_percent, fee: money.fee, refund: money.refund },
+      });
     }
 
     if (action === 'request_reschedule') {

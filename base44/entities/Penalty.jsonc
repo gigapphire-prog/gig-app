@@ -1,0 +1,128 @@
+{
+  "name": "Penalty",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string"
+    },
+    "user_email": {
+      "type": "string"
+    },
+    "user_role": {
+      "type": "string",
+      "enum": [
+        "customer",
+        "worker"
+      ],
+      "enumColors": [
+        "blue",
+        "purple"
+      ]
+    },
+    "booking_id": {
+      "type": "string"
+    },
+    "job_id": {
+      "type": "string"
+    },
+    "job_title": {
+      "type": "string"
+    },
+    "penalty_type": {
+      "type": "string",
+      "enum": [
+        "cancellation_fee",
+        "reliability_points",
+        "no_show",
+        "deposit_retained",
+        "manual_adjustment"
+      ],
+      "enumColors": [
+        "orange",
+        "purple",
+        "red",
+        "yellow",
+        "gray"
+      ]
+    },
+    "amount": {
+      "type": "number",
+      "default": 0
+    },
+    "points": {
+      "type": "number",
+      "default": 0
+    },
+    "reason": {
+      "type": "string"
+    },
+    "tier_label": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "recorded",
+        "charged",
+        "waived",
+        "disputed"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "gray",
+        "yellow"
+      ],
+      "default": "recorded"
+    },
+    "state": {
+      "type": "string"
+    },
+    "legal_basis": {
+      "type": "string"
+    },
+    "recorded_by": {
+      "type": "string"
+    },
+    "reviewed_by": {
+      "type": "string"
+    },
+    "review_notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "user_id",
+    "penalty_type",
+    "reason"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

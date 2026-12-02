@@ -3,6 +3,7 @@ import { Loader2, Save, Megaphone, ScrollText, Inbox, Crown, Settings2 } from 'l
 import { base44 } from '@/api/base44Client';
 import PageHead from '@/components/gig/PageHead';
 import StatusBadge from '@/components/gig/StatusBadge';
+import DepositPolicyFields from '@/components/admin/DepositPolicyFields';
 import { money, formatDate } from '@/lib/gig';
 
 const arr = (x) => (Array.isArray(x) ? x : (x?.items || []));
@@ -145,6 +146,8 @@ export default function AdminSettings() {
             </div>
             <p className="mt-2 text-[10.5px] text-brand-ink/40">Subscriptions are optional unless explicitly required. {subs.filter((s) => s.status === 'active').length} active subscription(s) on record.</p>
           </section>
+
+          <DepositPolicyFields settings={settings} update={update} />
 
           <section className="rounded-xl border border-black/10 bg-white p-5">
             <p className="font-display text-[15px] font-extrabold">Licensing policy</p>

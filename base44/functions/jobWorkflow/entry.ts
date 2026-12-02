@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { notify, getSettings, audit } from '../../shared/gig.ts';
 import { cancellationTerms } from '../../shared/compliance.ts';
+import { cancellationMoney, cancellationTier, recordPenalty } from '../../shared/payments.ts';
 
 const arr = (value) => (Array.isArray(value) ? value : (value?.items || []));
 
@@ -87,12 +88,14 @@ export default async function (req) {
       const paidAmount = payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
       const paidPayment = payments[0] || null;
 
-      // A fee is only charged when the recorded state law permits it and the
-      // customer cancelled inside the notice window. Workers never charge the customer.
-      const feeApplies = isCustomer && paidAmount > 0 && terms.feePermitted && terms.insideWindow;
-      const fee = feeApplies ? Math.round(paidAmount * (terms.feePercent / 100) * 100) / 100 : 0;
-      const refundAmount = Math.max(0, Math.round((paidAmount - fee) * 100) / 100);
-      const policyNote = `${terms.reason} Notice window: ${terms.windowHours}h. Cancellation fee: $${fee.toFixed(2)}. Refund: $${refundAmount.toFixed(2)}.`;
+      // The cancellation tier sets the fee; the state record decides whether any fee may be charged at all.
+      const stage = job.status === 'in_progress' ? 'after_start' : job.status === 'on_the_way' ? 'after_arrival' : '';
+      const tier = cancellationTier(settings, job.scheduled_start, { stage });
+      const feeApplies = isCustomer && paidAmount > 0 && terms.feePermitted;
+      const money = cancellationMoney(paidAmount, feeApplies ? tier.fee_percent : 0);
+      const fee = money.fee;
+      const refundAmount = money.refund;
+      const policyNote = `${terms.reason} Window: ${tier.label} (${tier.fee_percent}%). Cancellation fee: $${fee.toFixed(2)}. Refund: $${refundAmount.toFixed(2)}.`;
 
       const updated = await base44.asServiceRole.entities.Job.update(job.id, {
         status: 'cancelled',
@@ -105,13 +108,59 @@ export default async function (req) {
       });
       await syncBooking('cancelled', { cancellation_reason: body.reason, cancelled_by: user.email });
 
+      if (fee > 0 && isCustomer) {
+        await recordPenalty(base44, {
+          user_id: job.customer_id,
+          user_email: job.customer_email,
+          user_role: 'customer',
+          booking_id: booking?.id || '',
+          job_id: job.id,
+          job_title: job.title,
+          penalty_type: 'cancellation_fee',
+          amount: fee,
+          points: 0,
+          reason: `Customer cancelled ${tier.label.toLowerCase()}: ${body.reason}`,
+          tier_label: tier.label,
+          status: 'charged',
+          state: job.state || '',
+          legal_basis: `State cancellation fee policy: ${terms.profile?.cancellation_fee_policy || 'not reviewed'}`,
+          recorded_by: user.email,
+        });
+      }
+      if (isWorker) {
+        await recordPenalty(base44, {
+          user_id: job.assigned_worker_id,
+          user_email: job.assigned_worker_email,
+          user_role: 'worker',
+          booking_id: booking?.id || '',
+          job_id: job.id,
+          job_title: job.title,
+          penalty_type: 'reliability_points',
+          points: Number(settings.worker_cancel_penalty_points ?? 1),
+          amount: 0,
+          reason: `Worker cancelled an accepted job: ${body.reason}`,
+          tier_label: tier.label,
+          status: 'recorded',
+          state: job.state || '',
+          recorded_by: user.email,
+        });
+      }
+
       if (refundAmount > 0 && paidPayment) {
         await base44.asServiceRole.entities.Refund.create({
           payment_id: paidPayment.id,
           job_id: job.id,
+          job_title: job.title,
+          booking_id: booking?.id || '',
+          customer_id: job.customer_id || '',
+          customer_email: job.customer_email || '',
+          worker_id: job.assigned_worker_id || '',
           amount: refundAmount,
-          reason: `${body.reason} — cancellation refund requested by ${user.email}`,
+          reason: `${body.reason} - cancellation refund requested by ${user.email}`,
+          refund_type: 'cancellation',
           status: 'requested',
+          requested_by: user.email,
+          admin_approved: false,
           processed_by: '',
         });
       }

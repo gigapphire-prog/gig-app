@@ -26,17 +26,25 @@
         "requested",
         "processing",
         "paid",
-        "failed"
+        "failed",
+        "cancelled"
       ],
       "enumColors": [
         "yellow",
         "blue",
         "green",
-        "red"
+        "red",
+        "gray"
       ],
       "default": "requested"
     },
+    "provider": {
+      "type": "string"
+    },
     "stripe_transfer_id": {
+      "type": "string"
+    },
+    "failure_reason": {
       "type": "string"
     },
     "requested_date": {
@@ -46,6 +54,9 @@
     "paid_date": {
       "type": "string",
       "format": "date-time"
+    },
+    "approved_by": {
+      "type": "string"
     },
     "note": {
       "type": "string"
@@ -60,6 +71,9 @@
       "$or": [
         {
           "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.worker_id": "{{user.id}}"
         },
         {
           "user_condition": {

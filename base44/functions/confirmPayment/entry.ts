@@ -72,6 +72,24 @@ async function grantSubscription(base44, payment, purchase) {
   return 'granted';
 }
 
+// Deposits are recorded against the booking and never create commission.
+async function grantDeposit(base44, payment, purchase) {
+  if (payment.status === 'succeeded') return 'already_granted';
+  await base44.asServiceRole.entities.Payment.update(payment.id, {
+    status: 'succeeded',
+    paid_at: new Date().toISOString(),
+    payment_reference: purchase?.payment_id || '',
+  });
+  if (payment.booking_id) {
+    await base44.asServiceRole.entities.Booking.update(payment.booking_id, { deposit_status: 'paid' }).catch(() => {});
+  }
+  await notify(base44, payment.customer_id, 'deposit_paid', 'Deposit received',
+    `Your deposit of $${(Number(payment.amount) || 0).toFixed(2)} for "${payment.job_title || 'your booking'}" is paid and recorded.`, '/payments', payment.customer_email);
+  await notify(base44, payment.worker_id, 'deposit_paid', 'Deposit received',
+    `The customer paid the $${(Number(payment.amount) || 0).toFixed(2)} deposit for "${payment.job_title || 'a booking'}".`, '/schedule', payment.worker_email);
+  return 'granted';
+}
+
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -111,7 +129,9 @@ export default async function (req) {
       }
       const granted = payment.purchase_type === 'subscription'
         ? await grantSubscription(base44, payment)
-        : await grantJobPayment(base44, payment, purchase);
+        : ['deposit', 'worker_deposit'].includes(payment.purchase_type)
+          ? await grantDeposit(base44, payment, purchase)
+          : await grantJobPayment(base44, payment, purchase);
       results.push({ id: payment.id, status: granted });
     }
 

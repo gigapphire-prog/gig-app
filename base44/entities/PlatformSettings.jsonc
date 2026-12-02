@@ -46,6 +46,76 @@
       "type": "boolean",
       "default": true
     },
+    "deposit_mode": {
+      "type": "string",
+      "enum": [
+        "none",
+        "percent",
+        "fixed"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "purple"
+      ],
+      "default": "none"
+    },
+    "deposit_percent": {
+      "type": "number",
+      "default": 20
+    },
+    "deposit_fixed_amount": {
+      "type": "number",
+      "default": 25
+    },
+    "worker_deposit_enabled": {
+      "type": "boolean",
+      "default": false
+    },
+    "worker_deposit_amount": {
+      "type": "number",
+      "default": 0
+    },
+    "worker_deposit_refundable": {
+      "type": "boolean",
+      "default": true
+    },
+    "worker_deposit_terms": {
+      "type": "string"
+    },
+    "cancellation_tiers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "hours_before": {
+            "type": "number"
+          },
+          "fee_percent": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "after_arrival_fee_percent": {
+      "type": "number",
+      "default": 100
+    },
+    "after_start_fee_percent": {
+      "type": "number",
+      "default": 100
+    },
+    "worker_cancel_penalty_points": {
+      "type": "number",
+      "default": 1
+    },
+    "worker_cancel_restriction_threshold": {
+      "type": "number",
+      "default": 3
+    },
     "announcement": {
       "type": "string"
     },

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Loader2, Check, X, RefreshCw, Play, CheckCircle2 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import StatusBadge from '@/components/gig/StatusBadge';
+import DepositPayPanel from '@/components/payments/DepositPayPanel';
 import { formatDate } from '@/lib/gig';
 
 const ACTIVE = ['pending', 'awaiting_worker_acceptance', 'accepted', 'confirmed', 'on_the_way', 'in_progress', 'reschedule_requested', 'rescheduled'];
@@ -71,6 +72,10 @@ export default function BookingList({ bookings, role, onChange, empty = 'No book
               <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-[11.5px] text-amber-800">
                 Accepted. The booking is confirmed once payment is complete.
               </p>
+            )}
+
+            {!isWorker && active && (
+              <DepositPayPanel booking={b} onPaid={onChange} />
             )}
 
             <div className="mt-3 flex flex-wrap gap-2">
