@@ -32,22 +32,43 @@
         "type": "string"
       }
     },
+    "state_local_licensing": {
+      "type": "string"
+    },
     "required_contractor_licenses": {
       "type": "string"
     },
     "required_certifications": {
       "type": "string"
     },
-    "insurance_requirements": {
+    "trade_specific_regulations": {
       "type": "string"
     },
-    "tax_business_requirements": {
+    "worker_classification_requirements": {
       "type": "string"
     },
     "independent_contractor_requirements": {
       "type": "string"
     },
+    "business_registration_requirements": {
+      "type": "string"
+    },
+    "sales_tax_service_rules": {
+      "type": "string"
+    },
+    "insurance_requirements": {
+      "type": "string"
+    },
     "consumer_protection_requirements": {
+      "type": "string"
+    },
+    "deposit_payment_restrictions": {
+      "type": "string"
+    },
+    "cancellation_refund_requirements": {
+      "type": "string"
+    },
+    "waiver_contract_requirements": {
       "type": "string"
     },
     "privacy_requirements": {
@@ -56,15 +77,135 @@
     "subscription_cancellation_requirements": {
       "type": "string"
     },
+    "federal_regulations": {
+      "type": "string"
+    },
     "local_business_requirements": {
       "type": "string"
     },
     "licensing_authority": {
       "type": "string"
     },
+    "deposit_policy": {
+      "type": "string",
+      "enum": [
+        "not_reviewed",
+        "permitted",
+        "restricted",
+        "prohibited"
+      ],
+      "enumColors": [
+        "gray",
+        "green",
+        "yellow",
+        "red"
+      ],
+      "default": "not_reviewed"
+    },
+    "cancellation_fee_policy": {
+      "type": "string",
+      "enum": [
+        "not_reviewed",
+        "permitted",
+        "restricted",
+        "prohibited"
+      ],
+      "enumColors": [
+        "gray",
+        "green",
+        "yellow",
+        "red"
+      ],
+      "default": "not_reviewed"
+    },
+    "refund_policy": {
+      "type": "string",
+      "enum": [
+        "not_reviewed",
+        "permitted",
+        "restricted",
+        "prohibited"
+      ],
+      "enumColors": [
+        "gray",
+        "green",
+        "yellow",
+        "red"
+      ],
+      "default": "not_reviewed"
+    },
+    "waiver_policy": {
+      "type": "string",
+      "enum": [
+        "not_reviewed",
+        "permitted",
+        "restricted",
+        "prohibited"
+      ],
+      "enumColors": [
+        "gray",
+        "green",
+        "yellow",
+        "red"
+      ],
+      "default": "not_reviewed"
+    },
+    "esignature_policy": {
+      "type": "string",
+      "enum": [
+        "not_reviewed",
+        "permitted",
+        "required",
+        "prohibited"
+      ],
+      "enumColors": [
+        "gray",
+        "green",
+        "blue",
+        "red"
+      ],
+      "default": "not_reviewed"
+    },
     "last_compliance_review_date": {
       "type": "string",
       "format": "date"
+    },
+    "legal_source": {
+      "type": "string"
+    },
+    "effective_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "next_review_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "verification_status": {
+      "type": "string",
+      "enum": [
+        "unverified",
+        "pending_legal_review",
+        "verified",
+        "approved"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "blue",
+        "green"
+      ],
+      "default": "unverified"
+    },
+    "verified_by": {
+      "type": "string"
+    },
+    "verified_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "regulatory_watch": {
+      "type": "string"
     },
     "admin_notes": {
       "type": "string"

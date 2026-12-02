@@ -7,6 +7,7 @@ import PageHead from '@/components/gig/PageHead';
 import TradeIcon from '@/components/gig/TradeIcon';
 import StateSelect from '@/components/gig/StateSelect';
 import CompliancePanel from '@/components/gig/CompliancePanel';
+import CustomerPolicyPanel from '@/components/gig/CustomerPolicyPanel';
 import { AZ_CITIES, SCHEDULE_OPTIONS, isoForSchedule, money, formatTime } from '@/lib/gig';
 import { stateName } from '@/lib/states';
 
@@ -115,6 +116,7 @@ export default function PostJob() {
         compliance_status: 'cleared',
         compliance_snapshot: compliance.reason,
         compliance_checked_at: new Date().toISOString(),
+        policy_snapshot: JSON.stringify(compliance.policies || {}),
         preferred_date: preferredDate,
         preferred_time: form.preferred_time,
         duration_hours: Number(form.duration_hours),
@@ -237,6 +239,7 @@ export default function PostJob() {
                 </div>
               </div>
               <CompliancePanel compliance={compliance} loading={checking} />
+              <CustomerPolicyPanel compliance={compliance} loading={checking} />
             </div>
           </section>
 

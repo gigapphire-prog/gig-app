@@ -67,9 +67,9 @@ export default function AdminStates() {
         eyebrow="Nationwide compliance"
         title="State operations & licensing"
         subtitle="Every state starts at Pending Legal Review. GIG only books work where an administrator has reviewed the requirements and approved the state and trade."
-        actions={states.length < 50 ? (
+        actions={states.length < 51 ? (
           <button onClick={seed} disabled={busy} className="inline-flex items-center gap-1.5 rounded-full bg-brand-orange px-4 py-2.5 text-[12.5px] font-semibold text-white disabled:opacity-60">
-            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Database className="h-3.5 w-3.5" />} Create 50 state profiles
+            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Database className="h-3.5 w-3.5" />} Create state profiles
           </button>
         ) : null}
       />

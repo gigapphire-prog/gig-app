@@ -65,6 +65,13 @@
       "type": "string",
       "format": "date-time"
     },
+    "policy_snapshot": {
+      "type": "string"
+    },
+    "policies_acknowledged_at": {
+      "type": "string",
+      "format": "date-time"
+    },
     "preferred_date": {
       "type": "string",
       "format": "date"

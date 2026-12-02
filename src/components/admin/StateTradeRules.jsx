@@ -1,8 +1,32 @@
 import { useState } from 'react';
-import { Loader2, Save } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import TradeRuleEditor from './TradeRuleEditor';
+import { verificationText, verificationTone } from '@/lib/states';
 
-const RULE_STATUS = ['pending_review', 'pending_approval', 'approved', 'restricted', 'disabled'];
+const emptyDraft = (existing = {}) => ({
+  approval_status: existing.approval_status || 'pending_review',
+  verification_status: existing.verification_status || 'unverified',
+  license_required: Boolean(existing.license_required),
+  license_name: existing.license_name || '',
+  certification_required: Boolean(existing.certification_required),
+  certification_name: existing.certification_name || '',
+  insurance_required: Boolean(existing.insurance_required),
+  insurance_minimum: existing.insurance_minimum || '',
+  business_registration_required: Boolean(existing.business_registration_required),
+  required_credential_types: existing.required_credential_types || [],
+  worker_classification_requirements: existing.worker_classification_requirements || '',
+  local_jurisdictions: existing.local_jurisdictions || '',
+  local_requirements: existing.local_requirements || '',
+  deposit_restrictions: existing.deposit_restrictions || '',
+  cancellation_refund_requirements: existing.cancellation_refund_requirements || '',
+  waiver_requirements: existing.waiver_requirements || '',
+  privacy_requirements: existing.privacy_requirements || '',
+  sales_tax_treatment: existing.sales_tax_treatment || '',
+  legal_source: existing.legal_source || '',
+  effective_date: existing.effective_date || '',
+  next_review_date: existing.next_review_date || '',
+  notes: existing.notes || '',
+});
 
 export default function StateTradeRules({ profile, trades, rules, onSaved }) {
   const [openTrade, setOpenTrade] = useState('');
@@ -14,18 +38,7 @@ export default function StateTradeRules({ profile, trades, rules, onSaved }) {
 
   const open = (trade) => {
     if (openTrade === trade) { setOpenTrade(''); return; }
-    const existing = ruleFor(trade) || {};
-    setDraft({
-      approval_status: existing.approval_status || 'pending_review',
-      license_required: Boolean(existing.license_required),
-      license_name: existing.license_name || '',
-      certification_required: Boolean(existing.certification_required),
-      certification_name: existing.certification_name || '',
-      insurance_required: Boolean(existing.insurance_required),
-      insurance_minimum: existing.insurance_minimum || '',
-      local_requirements: existing.local_requirements || '',
-      notes: existing.notes || '',
-    });
+    setDraft(emptyDraft(ruleFor(trade)));
     setOpenTrade(trade);
   };
 
@@ -60,41 +73,22 @@ export default function StateTradeRules({ profile, trades, rules, onSaved }) {
             <div key={t.id} className="rounded-lg border border-black/10">
               <button type="button" onClick={() => open(t.name)} className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left">
                 <span className="text-[12px] font-medium">{t.name}</span>
-                <span className={`rounded-full border px-2 py-0.5 text-[9.5px] font-semibold ${rule?.approval_status === 'approved' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-black/10 bg-brand-mist text-brand-ink/50'}`}>
-                  {status.replace(/_/g, ' ')}
+                <span className="flex shrink-0 items-center gap-1">
+                  {rule?.verification_status && (
+                    <span className={`rounded-full border px-2 py-0.5 text-[9.5px] font-semibold ${verificationTone(rule.verification_status)}`}>{verificationText(rule.verification_status)}</span>
+                  )}
+                  <span className={`rounded-full border px-2 py-0.5 text-[9.5px] font-semibold ${rule?.approval_status === 'approved' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-black/10 bg-brand-mist text-brand-ink/50'}`}>
+                    {status.replace(/_/g, ' ')}
+                  </span>
                 </span>
               </button>
               {openTrade === t.name && (
-                <div className="border-t border-black/5 p-3">
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    <div>
-                      <label className="text-[10.5px] text-brand-ink/50">Approval status</label>
-                      <select value={draft.approval_status} onChange={(e) => setDraft((d) => ({ ...d, approval_status: e.target.value }))} className="mt-0.5 h-9 w-full rounded-lg border border-black/10 bg-white px-2 text-[11.5px] outline-none focus:border-brand-orange">
-                        {RULE_STATUS.map((s) => <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>)}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="text-[10.5px] text-brand-ink/50">License name</label>
-                      <input value={draft.license_name} onChange={(e) => setDraft((d) => ({ ...d, license_name: e.target.value }))} placeholder="e.g. state license class" className="mt-0.5 h-9 w-full rounded-lg border border-black/10 px-2 text-[11.5px] outline-none focus:border-brand-orange" />
-                    </div>
-                    <div>
-                      <label className="text-[10.5px] text-brand-ink/50">Insurance minimum</label>
-                      <input value={draft.insurance_minimum} onChange={(e) => setDraft((d) => ({ ...d, insurance_minimum: e.target.value }))} placeholder="e.g. per state requirement" className="mt-0.5 h-9 w-full rounded-lg border border-black/10 px-2 text-[11.5px] outline-none focus:border-brand-orange" />
-                    </div>
-                    <div>
-                      <label className="text-[10.5px] text-brand-ink/50">Local requirements</label>
-                      <input value={draft.local_requirements} onChange={(e) => setDraft((d) => ({ ...d, local_requirements: e.target.value }))} placeholder="City or county rules" className="mt-0.5 h-9 w-full rounded-lg border border-black/10 px-2 text-[11.5px] outline-none focus:border-brand-orange" />
-                    </div>
-                  </div>
-                  <div className="mt-2 flex flex-wrap gap-3 text-[11px] text-brand-ink/60">
-                    <label className="inline-flex items-center gap-1.5"><input type="checkbox" checked={draft.license_required} onChange={(e) => setDraft((d) => ({ ...d, license_required: e.target.checked }))} className="h-3.5 w-3.5 accent-[#FF6B00]" /> License required</label>
-                    <label className="inline-flex items-center gap-1.5"><input type="checkbox" checked={draft.certification_required} onChange={(e) => setDraft((d) => ({ ...d, certification_required: e.target.checked }))} className="h-4 w-4 accent-[#FF6B00]" /> Certification required</label>
-                    <label className="inline-flex items-center gap-1.5"><input type="checkbox" checked={draft.insurance_required} onChange={(e) => setDraft((d) => ({ ...d, insurance_required: e.target.checked }))} className="h-4 w-4 accent-[#FF6B00]" /> Insurance required</label>
-                  </div>
-                  <button type="button" onClick={() => save(t.name)} disabled={busy === t.name} className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-brand-black px-3 py-1.5 text-[11px] font-semibold text-white disabled:opacity-60">
-                    {busy === t.name ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />} Save trade rule
-                  </button>
-                </div>
+                <TradeRuleEditor
+                  draft={draft}
+                  setDraft={setDraft}
+                  onSave={() => save(t.name)}
+                  saving={busy === t.name}
+                />
               )}
             </div>
           );

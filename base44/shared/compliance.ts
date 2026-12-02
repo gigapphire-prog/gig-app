@@ -9,6 +9,7 @@ export const US_STATES = [
   { abbr: 'CO', name: 'Colorado' },
   { abbr: 'CT', name: 'Connecticut' },
   { abbr: 'DE', name: 'Delaware' },
+  { abbr: 'DC', name: 'District of Columbia' },
   { abbr: 'FL', name: 'Florida' },
   { abbr: 'GA', name: 'Georgia' },
   { abbr: 'HI', name: 'Hawaii' },
@@ -61,8 +62,59 @@ export const STATE_STATUS_LABELS = {
   disabled: 'Disabled',
 };
 
+export const VERIFICATION_LABELS = {
+  unverified: 'Unverified',
+  pending_legal_review: 'Pending Legal Review',
+  verified: 'Verified',
+  approved: 'Approved',
+};
+
+export const POLICY_LABELS = {
+  not_reviewed: 'Not reviewed',
+  permitted: 'Permitted',
+  restricted: 'Restricted',
+  prohibited: 'Not permitted',
+  required: 'Required',
+  documented: 'Documented',
+};
+
 export function statusLabel(status) {
   return STATE_STATUS_LABELS[status] || 'Pending Legal Review';
+}
+
+export function verificationLabel(status) {
+  return VERIFICATION_LABELS[status] || 'Unverified';
+}
+
+export function policyLabel(status) {
+  return POLICY_LABELS[status] || 'Not reviewed';
+}
+
+// Every state profile must document each of these before it can be approved.
+export const REQUIREMENT_FIELDS = [
+  { key: 'state_local_licensing', label: 'State & local licensing' },
+  { key: 'required_contractor_licenses', label: 'Contractor licensing' },
+  { key: 'required_certifications', label: 'Trade certifications' },
+  { key: 'trade_specific_regulations', label: 'Trade-specific regulations' },
+  { key: 'worker_classification_requirements', label: 'Worker classification' },
+  { key: 'business_registration_requirements', label: 'Business registration' },
+  { key: 'sales_tax_service_rules', label: 'Sales & service tax' },
+  { key: 'insurance_requirements', label: 'Insurance' },
+  { key: 'consumer_protection_requirements', label: 'Consumer protection' },
+  { key: 'deposit_payment_restrictions', label: 'Deposit & payment restrictions' },
+  { key: 'cancellation_refund_requirements', label: 'Cancellation & refunds' },
+  { key: 'waiver_contract_requirements', label: 'Waivers & contract enforceability' },
+  { key: 'privacy_requirements', label: 'Privacy & data protection' },
+  { key: 'federal_regulations', label: 'Applicable federal regulations' },
+];
+
+export function missingRequirements(profile) {
+  if (!profile) return REQUIREMENT_FIELDS.map((f) => f.label);
+  return REQUIREMENT_FIELDS.filter((f) => !String(profile[f.key] || '').trim()).map((f) => f.label);
+}
+
+export function isVerified(profile) {
+  return ['verified', 'approved'].includes(profile?.verification_status);
 }
 
 export function normalizeState(input) {
@@ -93,6 +145,54 @@ export async function getTradeRule(base44, abbr, trade) {
   return firstRow(rows) || null;
 }
 
+// Customer-facing policies that apply to a location and trade.
+// `enforceable` is false whenever the recorded law forbids the term, so GIG
+// never applies a deposit, cancellation fee or waiver that conflicts with it.
+export function resolvePolicies(profile, rule) {
+  const p = profile || {};
+  const r = rule || {};
+  const documented = (text) => (String(text || '').trim() ? 'documented' : 'not_reviewed');
+  const item = (key, label, status, detail) => ({
+    key,
+    label,
+    status: status || 'not_reviewed',
+    detail: String(detail || '').trim(),
+    enforceable: status !== 'prohibited',
+  });
+
+  return {
+    deposits: item('deposits', 'Deposits', p.deposit_policy, r.deposit_restrictions || p.deposit_payment_restrictions),
+    cancellation: item('cancellation', 'Cancellation fees', p.cancellation_fee_policy, r.cancellation_refund_requirements || p.cancellation_refund_requirements),
+    refunds: item('refunds', 'Refunds', p.refund_policy, r.cancellation_refund_requirements || p.cancellation_refund_requirements),
+    disputes: item('disputes', 'Disputes & consumer rights', documented(p.consumer_protection_requirements), p.consumer_protection_requirements),
+    waiver: item('waiver', 'Waivers & liability disclosures', p.waiver_policy, r.waiver_requirements || p.waiver_contract_requirements),
+    esignature: item('esignature', 'Electronic signatures', p.esignature_policy, p.waiver_contract_requirements),
+    privacy: item('privacy', 'Privacy & data protection', documented(r.privacy_requirements || p.privacy_requirements), r.privacy_requirements || p.privacy_requirements),
+    subscription: item('subscription', 'Subscription & auto-renewal', documented(p.subscription_cancellation_requirements), p.subscription_cancellation_requirements),
+  };
+}
+
+export function requiredCredentialTypes(rule) {
+  if (!rule) return [];
+  const explicit = Array.isArray(rule.required_credential_types) ? rule.required_credential_types.filter(Boolean) : [];
+  const implied = [
+    rule.license_required && 'license',
+    rule.certification_required && 'certification',
+    rule.insurance_required && 'insurance',
+    rule.business_registration_required && 'business',
+  ].filter(Boolean);
+  return Array.from(new Set([...explicit, ...implied]));
+}
+
+function credentialLabel(type, rule, trade) {
+  if (type === 'license') return rule?.license_name || `${trade} contractor license`;
+  if (type === 'certification') return rule?.certification_name || `${trade} certification`;
+  if (type === 'insurance') return 'certificate of insurance';
+  if (type === 'business') return 'business registration document';
+  if (type === 'identity') return 'government-issued ID';
+  return type;
+}
+
 // Resolves whether a booking may be created for a location + trade.
 export async function evaluateCompliance(base44, { state, trade, city }) {
   const resolved = normalizeState(state);
@@ -105,7 +205,8 @@ export async function evaluateCompliance(base44, { state, trade, city }) {
     status: 'unknown',
     reason: '',
     rule: null,
-    requirements: { license: false, certification: false, insurance: false },
+    policies: null,
+    requirements: { license: false, certification: false, insurance: false, credential_types: [] },
   };
 
   if (!resolved) {
@@ -128,11 +229,22 @@ export async function evaluateCompliance(base44, { state, trade, city }) {
       status,
       reason: `${resolved.name} is ${statusLabel(status)}. Bookings are paused there until a GIG administrator approves the state.`,
       profile,
+      policies: resolvePolicies(profile, null),
+    };
+  }
+
+  if (!isVerified(profile)) {
+    return {
+      ...base,
+      status: 'pending_legal_review',
+      reason: `${resolved.name}'s requirements are ${verificationLabel(profile.verification_status)}. Bookings stay paused until an administrator records the legal verification.`,
+      profile,
+      policies: resolvePolicies(profile, null),
     };
   }
 
   if (!trade) {
-    return { ...base, status, reason: 'Choose a trade category to check compliance.', profile };
+    return { ...base, status, reason: 'Choose a trade category to check compliance.', profile, policies: resolvePolicies(profile, null) };
   }
 
   const approvedTrades = profile.approved_trade_categories || [];
@@ -142,6 +254,7 @@ export async function evaluateCompliance(base44, { state, trade, city }) {
       status,
       reason: `${trade} is not approved for GIG bookings in ${resolved.name}. Choose another trade or contact GIG support.`,
       profile,
+      policies: resolvePolicies(profile, null),
     };
   }
 
@@ -152,7 +265,19 @@ export async function evaluateCompliance(base44, { state, trade, city }) {
       status: rule.approval_status,
       rule,
       profile,
+      policies: resolvePolicies(profile, rule),
       reason: `${trade} is ${statusLabel(rule.approval_status)} in ${resolved.name}. Bookings for this trade are paused.`,
+    };
+  }
+
+  if (rule && rule.verification_status && !['verified', 'approved'].includes(rule.verification_status)) {
+    return {
+      ...base,
+      status: 'pending_approval',
+      rule,
+      profile,
+      policies: resolvePolicies(profile, rule),
+      reason: `${trade} requirements for ${resolved.name} are ${verificationLabel(rule.verification_status)}. Bookings for this trade stay paused until the rule is verified.`,
     };
   }
 
@@ -162,15 +287,19 @@ export async function evaluateCompliance(base44, { state, trade, city }) {
     status: 'approved',
     rule,
     profile,
+    policies: resolvePolicies(profile, rule),
     reason: `Cleared for ${trade} in ${resolved.name}.`,
     requirements: {
       license: Boolean(rule?.license_required),
       certification: Boolean(rule?.certification_required),
       insurance: Boolean(rule?.insurance_required),
+      business_registration: Boolean(rule?.business_registration_required),
+      credential_types: requiredCredentialTypes(rule),
       license_name: rule?.license_name || '',
       certification_name: rule?.certification_name || '',
       insurance_minimum: rule?.insurance_minimum || '',
       local_requirements: rule?.local_requirements || '',
+      local_jurisdictions: rule?.local_jurisdictions || '',
     },
   };
 }
@@ -188,24 +317,35 @@ const credentialMatchesState = (cred, abbr) => {
   return String(cred.state).toUpperCase() === String(abbr).toUpperCase();
 };
 
-// Checks the worker holds every approved credential the state trade rule requires.
+const todayISO = () => new Date().toISOString().slice(0, 10);
+
+const isExpired = (cred) => Boolean(cred.expiration_date) && String(cred.expiration_date) < todayISO();
+
+// Checks the worker holds every approved, unexpired credential the rule requires.
 export async function workerCredentialCheck(base44, workerId, trade, stateAbbr, rule) {
-  if (!rule) return { ok: true, missing: [] };
-  const rows = await base44.asServiceRole.entities.WorkerCredential.filter({ worker_id: workerId, trade, status: 'approved' });
-  const list = Array.isArray(rows) ? rows : (rows?.items || []);
+  const types = requiredCredentialTypes(rule);
+  if (!types.length) return { ok: true, missing: [], expired: [] };
+
+  const rows = await base44.asServiceRole.entities.WorkerCredential.filter({ worker_id: workerId, trade });
+  const all = Array.isArray(rows) ? rows : (rows?.items || []);
+  const approved = all.filter((c) => c.status === 'approved');
+  const valid = approved.filter((c) => !isExpired(c));
   const missing = [];
+  const expired = [];
 
-  if (rule.license_required && !list.some((c) => c.credential_type === 'license' && credentialMatchesState(c, stateAbbr))) {
-    missing.push(rule.license_name || `contractor license for ${trade}`);
-  }
-  if (rule.certification_required && !list.some((c) => c.credential_type === 'certification' && credentialMatchesState(c, stateAbbr))) {
-    missing.push(rule.certification_name || `${trade} certification`);
-  }
-  if (rule.insurance_required && !list.some((c) => c.credential_type === 'insurance' && credentialMatchesState(c, stateAbbr))) {
-    missing.push('certificate of insurance');
-  }
+  types.forEach((type) => {
+    const inState = (c) => c.credential_type === type && credentialMatchesState(c, stateAbbr);
+    if (valid.some(inState)) return;
+    const label = credentialLabel(type, rule, trade);
+    if (approved.some((c) => inState(c) && isExpired(c))) {
+      expired.push(label);
+      missing.push(`${label} (expired — renewal required)`);
+    } else {
+      missing.push(label);
+    }
+  });
 
-  return { ok: missing.length === 0, missing };
+  return { ok: missing.length === 0, missing, expired };
 }
 
 // Full gate used before any booking, application or claim.
@@ -233,12 +373,17 @@ export async function gateJobForWorker(base44, job, worker) {
 }
 
 export function complianceSnapshot(compliance) {
+  const p = compliance.policies || {};
   const parts = [
     `${compliance.state_name || compliance.state_abbr}`,
     `status: ${statusLabel(compliance.status)}`,
+    `verification: ${verificationLabel(compliance.profile?.verification_status)}`,
     compliance.trade ? `trade: ${compliance.trade}` : '',
     compliance.rule?.license_required ? `license: ${compliance.rule.license_name || 'required'}` : 'license: not required',
     compliance.rule?.insurance_required ? `insurance: ${compliance.rule.insurance_minimum || 'required'}` : 'insurance: not required',
+    p.deposits ? `deposits: ${policyLabel(p.deposits.status)}` : '',
+    p.cancellation ? `cancellation: ${policyLabel(p.cancellation.status)}` : '',
+    p.waiver ? `waiver: ${policyLabel(p.waiver.status)}` : '',
     compliance.rule?.local_requirements ? `local: ${compliance.rule.local_requirements}` : '',
   ];
   return parts.filter(Boolean).join(' | ').slice(0, 900);

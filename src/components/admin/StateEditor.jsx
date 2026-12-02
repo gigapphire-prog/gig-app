@@ -3,7 +3,8 @@ import { Loader2, Save, ShieldCheck } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import StateRequirementFields from './StateRequirementFields';
 import StateTradeRules from './StateTradeRules';
-import { STATE_STATUS_ORDER, statusText, statusTone } from '@/lib/states';
+import LegalReviewFields from './LegalReviewFields';
+import { STATE_STATUS_ORDER, statusText, statusTone, verificationText, verificationTone } from '@/lib/states';
 
 export default function StateEditor({ profile, trades, rules, onSaved }) {
   const [form, setForm] = useState({
@@ -22,6 +23,27 @@ export default function StateEditor({ profile, trades, rules, onSaved }) {
     privacy_requirements: profile.privacy_requirements || '',
     subscription_cancellation_requirements: profile.subscription_cancellation_requirements || '',
     local_business_requirements: profile.local_business_requirements || '',
+    state_local_licensing: profile.state_local_licensing || '',
+    trade_specific_regulations: profile.trade_specific_regulations || '',
+    worker_classification_requirements: profile.worker_classification_requirements || '',
+    business_registration_requirements: profile.business_registration_requirements || '',
+    sales_tax_service_rules: profile.sales_tax_service_rules || '',
+    deposit_payment_restrictions: profile.deposit_payment_restrictions || '',
+    cancellation_refund_requirements: profile.cancellation_refund_requirements || '',
+    waiver_contract_requirements: profile.waiver_contract_requirements || '',
+    federal_regulations: profile.federal_regulations || '',
+    deposit_policy: profile.deposit_policy || 'not_reviewed',
+    cancellation_fee_policy: profile.cancellation_fee_policy || 'not_reviewed',
+    refund_policy: profile.refund_policy || 'not_reviewed',
+    waiver_policy: profile.waiver_policy || 'not_reviewed',
+    esignature_policy: profile.esignature_policy || 'not_reviewed',
+    verification_status: profile.verification_status || 'unverified',
+    legal_source: profile.legal_source || '',
+    effective_date: profile.effective_date || '',
+    next_review_date: profile.next_review_date || '',
+    verified_by: profile.verified_by || '',
+    verified_date: profile.verified_date || '',
+    regulatory_watch: profile.regulatory_watch || '',
   });
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
@@ -65,7 +87,10 @@ export default function StateEditor({ profile, trades, rules, onSaved }) {
             <p className="text-[10.5px] text-brand-ink/45">State compliance profile</p>
           </div>
         </div>
-        <span className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold ${statusTone(form.operational_status)}`}>{statusText(form.operational_status)}</span>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <span className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold ${statusTone(form.operational_status)}`}>{statusText(form.operational_status)}</span>
+          <span className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold ${verificationTone(form.verification_status)}`}>{verificationText(form.verification_status)}</span>
+        </div>
       </div>
 
       <form onSubmit={save} className="mt-4 space-y-3">
@@ -104,6 +129,8 @@ export default function StateEditor({ profile, trades, rules, onSaved }) {
 
         <StateRequirementFields form={form} onChange={set} />
 
+        <LegalReviewFields form={form} onChange={set} />
+
         <div>
           <label className="text-[11px] font-medium text-brand-ink/55">Administrator notes</label>
           <textarea rows={3} value={form.admin_notes} onChange={(e) => set('admin_notes', e.target.value)} className="mt-1 w-full rounded-lg border border-black/10 p-2.5 text-[11.5px] outline-none focus:border-brand-orange" />
@@ -117,7 +144,7 @@ export default function StateEditor({ profile, trades, rules, onSaved }) {
         </button>
         <p className="flex items-start gap-1.5 text-[10.5px] leading-relaxed text-brand-ink/40">
           <ShieldCheck className="mt-0.5 h-3 w-3 shrink-0 text-brand-orange" />
-          Approving a state enables bookings there immediately. Only approve after the requirements above are verified by counsel.
+          Approving a state enables bookings there immediately, and only works once the requirements are marked Verified. Record your source and review dates first.
         </p>
       </form>
 

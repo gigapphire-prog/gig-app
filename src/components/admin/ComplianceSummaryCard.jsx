@@ -34,9 +34,14 @@ export default function ComplianceSummaryCard() {
                 : `${approved} of ${states.length} states are open for bookings.`}
           </p>
         </div>
-        <Link to="/admin/states" className="inline-flex shrink-0 items-center gap-1 rounded-full border border-black/10 px-3 py-1.5 text-[11.5px] font-semibold hover:border-brand-orange hover:text-brand-orange">
-          Manage <ArrowUpRight className="h-3 w-3" />
-        </Link>
+        <div className="flex shrink-0 flex-wrap gap-1.5">
+          <Link to="/admin/compliance" className="inline-flex items-center gap-1 rounded-full bg-brand-orange px-3 py-1.5 text-[11.5px] font-semibold text-white">
+            Monitor <ArrowUpRight className="h-3 w-3" />
+          </Link>
+          <Link to="/admin/states" className="inline-flex items-center gap-1 rounded-full border border-black/10 px-3 py-1.5 text-[11.5px] font-semibold hover:border-brand-orange hover:text-brand-orange">
+            Manage <ArrowUpRight className="h-3 w-3" />
+          </Link>
+        </div>
       </div>
       <div className="mt-3 flex flex-wrap gap-1.5">
         {STATE_STATUS_ORDER.map((key) => (

@@ -12,6 +12,7 @@ import TradeIcon from '@/components/gig/TradeIcon';
 import PrivateFiles from '@/components/gig/PrivateFiles';
 import JobChat from '@/components/gig/JobChat';
 import ReviewDialog from '@/components/gig/ReviewDialog';
+import CustomerPolicyPanel from '@/components/gig/CustomerPolicyPanel';
 import { money, formatDate, formatTime } from '@/lib/gig';
 
 const TIMELINE = ['posted', 'applications_received', 'booking_confirmed', 'on_the_way', 'in_progress', 'awaiting_approval', 'completed', 'paid'];
@@ -39,6 +40,8 @@ export default function JobDetail() {
   const [disputeForm, setDisputeForm] = useState({ reason: '', details: '' });
   const [payNotice, setPayNotice] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [policies, setPolicies] = useState(null);
+  const [policyLoading, setPolicyLoading] = useState(true);
 
   const load = async () => {
     const j = await base44.entities.Job.get(id).catch(() => null);
@@ -63,6 +66,17 @@ export default function JobDetail() {
   };
 
   useEffect(() => { if (user) load(); }, [id, user]);
+
+  useEffect(() => {
+    if (!job?.state || !job?.trade) return;
+    let active = true;
+    setPolicyLoading(true);
+    base44.functions.invoke('complianceOps', { action: 'check', state: job.state, trade: job.trade, city: job.city })
+      .then((res) => { if (active) setPolicies(res.data?.compliance || null); })
+      .catch(() => { if (active) setPolicies(null); })
+      .finally(() => { if (active) setPolicyLoading(false); });
+    return () => { active = false; };
+  }, [job?.state, job?.trade, job?.city]);
 
   useEffect(() => {
     if (params.get('payment') === 'success') {
@@ -335,6 +349,8 @@ export default function JobDetail() {
           </div>
         )}
       </div>
+
+      <CustomerPolicyPanel compliance={policies} loading={policyLoading} />
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[1.35fr_0.65fr]">
         <div className="space-y-5">

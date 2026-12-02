@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Menu, X, LayoutDashboard, PlusSquare, Search, ClipboardList, Wallet, MessageSquare,
   User, Briefcase, CalendarCheck, FileCheck2, CalendarDays, BadgeCheck, Users, ShieldCheck,
-  CreditCard, AlertTriangle, Tags, Settings, LogOut, Bell, MapPin,
+  CreditCard, AlertTriangle, Tags, Settings, LogOut, Bell, MapPin, Activity,
 } from 'lucide-react';
 import Logo from './Logo';
 import { useAuth } from '@/lib/AuthContext';
@@ -41,6 +41,7 @@ const ADMIN = [
   { label: 'Payments', to: '/admin/payments', icon: CreditCard },
   { label: 'Disputes', to: '/admin/disputes', icon: AlertTriangle },
   { label: 'States & Compliance', to: '/admin/states', icon: MapPin },
+  { label: 'Compliance Monitor', to: '/admin/compliance', icon: Activity },
   { label: 'Trades & Areas', to: '/admin/trades', icon: Tags },
   { label: 'Settings', to: '/admin/settings', icon: Settings },
   { label: 'Messages', to: '/messages', icon: MessageSquare },

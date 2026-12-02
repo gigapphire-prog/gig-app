@@ -50,11 +50,76 @@
     "insurance_minimum": {
       "type": "string"
     },
+    "business_registration_required": {
+      "type": "boolean",
+      "default": false
+    },
+    "required_credential_types": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "worker_classification_requirements": {
+      "type": "string"
+    },
+    "deposit_restrictions": {
+      "type": "string"
+    },
+    "cancellation_refund_requirements": {
+      "type": "string"
+    },
+    "waiver_requirements": {
+      "type": "string"
+    },
+    "privacy_requirements": {
+      "type": "string"
+    },
+    "sales_tax_treatment": {
+      "type": "string"
+    },
+    "local_jurisdictions": {
+      "type": "string"
+    },
     "local_requirements": {
       "type": "string"
     },
     "notes": {
       "type": "string"
+    },
+    "legal_source": {
+      "type": "string"
+    },
+    "effective_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "next_review_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "verification_status": {
+      "type": "string",
+      "enum": [
+        "unverified",
+        "pending_legal_review",
+        "verified",
+        "approved"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "blue",
+        "green"
+      ],
+      "default": "unverified"
+    },
+    "verified_by": {
+      "type": "string"
+    },
+    "verified_date": {
+      "type": "string",
+      "format": "date"
     },
     "last_reviewed_date": {
       "type": "string",

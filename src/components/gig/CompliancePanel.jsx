@@ -34,6 +34,7 @@ export default function CompliancePanel({ compliance, loading }) {
               {req.certification && <li>• Certification required: {req.certification_name || 'trade certification'}</li>}
               {req.insurance && <li>• Insurance required: {req.insurance_minimum || 'certificate of insurance'}</li>}
               {req.local_requirements && <li>• Local: {req.local_requirements}</li>}
+              {req.credential_types?.length ? <li>• Documents a worker must hold: {req.credential_types.join(', ')}</li> : null}
             </ul>
           )}
         </div>

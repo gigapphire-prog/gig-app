@@ -6,6 +6,7 @@ import PageHead from '@/components/gig/PageHead';
 import StatusBadge from '@/components/gig/StatusBadge';
 import PrivateFiles from '@/components/gig/PrivateFiles';
 import StateSelect from '@/components/gig/StateSelect';
+import CredentialExpiry from '@/components/gig/CredentialExpiry';
 import { formatDate } from '@/lib/gig';
 
 export default function Verification() {
@@ -287,6 +288,7 @@ export default function Verification() {
               </div>
               <div className="flex items-center gap-2">
                 {c.file_uri && <PrivateFiles uris={[c.file_uri]} label="" />}
+                <CredentialExpiry date={c.expiration_date} />
                 <StatusBadge status={c.status} />
               </div>
             </div>
