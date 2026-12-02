@@ -176,7 +176,7 @@ export default function ReportProblem() {
                 <p className="mt-1 text-[11.5px] text-brand-ink/60">{r.reason}</p>
                 <p className="text-[10.5px] text-brand-ink/40">{r.job_title || 'Job'} · {formatDate(r.created_date)}</p>
                 {r.resolution_notes && <p className="mt-1 rounded bg-brand-mist/60 px-2 py-1 text-[10.5px] text-brand-ink/60">Resolution: {r.resolution_notes}</p>}
-                {Array.isArray(r.photos) && r.photos.length > 0 && <div className="mt-2"><PrivateFiles files={r.photos} /></div>}
+                {Array.isArray(r.photos) && r.photos.length > 0 && <div className="mt-2"><PrivateFiles uris={r.photos} /></div>}
               </div>
             ))}
           </div>

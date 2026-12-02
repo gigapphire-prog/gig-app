@@ -32,6 +32,9 @@ import Subscription from '@/pages/Subscription';
 import SubscriptionGate from '@/components/subscription/SubscriptionGate';
 import BookingCalendar from '@/pages/BookingCalendar';
 import WorkerSchedule from '@/pages/WorkerSchedule';
+import Reliability from '@/pages/Reliability';
+import Agreements from '@/pages/Agreements';
+import ReportProblem from '@/pages/ReportProblem';
 
 import WorkerDashboard from '@/pages/WorkerDashboard';
 import WorkerProfileEdit from '@/pages/WorkerProfileEdit';
@@ -53,6 +56,7 @@ import AdminComplianceMonitor from '@/pages/admin/AdminComplianceMonitor';
 import AdminSettings from '@/pages/admin/AdminSettings';
 import AdminAgreements from '@/pages/admin/AdminAgreements';
 import AdminSubscriptions from '@/pages/admin/AdminSubscriptions';
+import AdminReliability from '@/pages/admin/AdminReliability';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -106,6 +110,8 @@ const AuthenticatedApp = () => {
         <Route path="/account" element={<ProtectedRoute><AccountSettings /></ProtectedRoute>} />
         <Route path="/subscription" element={<ProtectedRoute><Subscription /></ProtectedRoute>} />
         <Route path="/book" element={<ProtectedRoute requireType="customer"><SubscriptionGate><BookingCalendar /></SubscriptionGate></ProtectedRoute>} />
+        <Route path="/agreements" element={<ProtectedRoute><Agreements /></ProtectedRoute>} />
+        <Route path="/report" element={<ProtectedRoute><ReportProblem /></ProtectedRoute>} />
 
         <Route path="/worker" element={<ProtectedRoute requireType="worker"><WorkerDashboard /></ProtectedRoute>} />
         <Route path="/worker-profile" element={<ProtectedRoute requireType="worker"><WorkerProfileEdit /></ProtectedRoute>} />
@@ -114,6 +120,7 @@ const AuthenticatedApp = () => {
         <Route path="/applications" element={<ProtectedRoute requireType="worker"><Applications /></ProtectedRoute>} />
         <Route path="/availability" element={<ProtectedRoute requireType="worker"><Availability /></ProtectedRoute>} />
         <Route path="/schedule" element={<ProtectedRoute requireType="worker"><WorkerSchedule /></ProtectedRoute>} />
+        <Route path="/reliability" element={<ProtectedRoute requireType="worker"><Reliability /></ProtectedRoute>} />
         <Route path="/earnings" element={<ProtectedRoute requireType="worker"><Earnings /></ProtectedRoute>} />
 
         <Route path="/admin" element={<ProtectedRoute requireAdmin><AdminDashboard /></ProtectedRoute>} />
@@ -128,6 +135,7 @@ const AuthenticatedApp = () => {
         <Route path="/admin/settings" element={<ProtectedRoute requireAdmin><AdminSettings /></ProtectedRoute>} />
         <Route path="/admin/agreements" element={<ProtectedRoute requireAdmin><AdminAgreements /></ProtectedRoute>} />
         <Route path="/admin/subscriptions" element={<ProtectedRoute requireAdmin><AdminSubscriptions /></ProtectedRoute>} />
+        <Route path="/admin/reliability" element={<ProtectedRoute requireAdmin><AdminReliability /></ProtectedRoute>} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>

@@ -6,6 +6,7 @@ const APP_PREFIXES = [
   '/dashboard', '/post-job', '/marketplace', '/jobs', '/my-jobs', '/messages', '/payments',
   '/account', '/worker', '/available-jobs', '/applications', '/availability', '/earnings',
   '/verification', '/admin', '/worker-profile', '/onboarding', '/booking',
+  '/reliability', '/report', '/agreements',
 ];
 
 export default function Layout({ children }) {
