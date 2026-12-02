@@ -2,6 +2,9 @@
   "name": "Booking",
   "type": "object",
   "properties": {
+    "booking_ref": {
+      "type": "string"
+    },
     "job_id": {
       "type": "string"
     },
@@ -14,10 +17,44 @@
     "customer_email": {
       "type": "string"
     },
+    "customer_name": {
+      "type": "string"
+    },
     "worker_id": {
       "type": "string"
     },
     "worker_email": {
+      "type": "string"
+    },
+    "worker_name": {
+      "type": "string"
+    },
+    "worker_profile_id": {
+      "type": "string"
+    },
+    "service_category": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "address": {
+      "type": "string"
+    },
+    "city": {
+      "type": "string"
+    },
+    "state": {
+      "type": "string"
+    },
+    "zip": {
+      "type": "string"
+    },
+    "booking_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "start_time": {
       "type": "string"
     },
     "scheduled_start": {
@@ -28,25 +65,99 @@
       "type": "string",
       "format": "date-time"
     },
+    "duration_hours": {
+      "type": "number",
+      "default": 2
+    },
     "status": {
       "type": "string",
       "enum": [
+        "pending",
+        "awaiting_worker_acceptance",
+        "accepted",
         "confirmed",
         "on_the_way",
         "in_progress",
         "completed",
+        "declined",
+        "cancelled_by_customer",
+        "cancelled_by_worker",
         "cancelled",
-        "disputed"
+        "reschedule_requested",
+        "rescheduled",
+        "disputed",
+        "expired"
       ],
       "enumColors": [
+        "yellow",
+        "yellow",
+        "blue",
         "green",
         "orange",
         "orange",
         "green",
         "red",
+        "red",
+        "red",
+        "red",
+        "purple",
+        "blue",
+        "red",
+        "gray"
+      ],
+      "default": "awaiting_worker_acceptance"
+    },
+    "hold_expires_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "accepted_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "confirmed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "deposit_status": {
+      "type": "string",
+      "enum": [
+        "not_required",
+        "pending",
+        "paid",
+        "refunded"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "green",
+        "orange"
+      ],
+      "default": "not_required"
+    },
+    "payment_status": {
+      "type": "string",
+      "enum": [
+        "unpaid",
+        "authorized",
+        "processing",
+        "paid",
+        "refunded",
+        "disputed"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "yellow",
+        "green",
+        "orange",
         "red"
       ],
-      "default": "confirmed"
+      "default": "unpaid"
     },
     "cancellation_reason": {
       "type": "string"
@@ -54,12 +165,66 @@
     "cancelled_by": {
       "type": "string"
     },
+    "cancelled_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "reschedule_history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "requested_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "requested_by": {
+            "type": "string"
+          },
+          "from_start": {
+            "type": "string"
+          },
+          "to_start": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "responded_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    },
+    "requested_start": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "requested_end": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "requested_by": {
+      "type": "string"
+    },
+    "customer_notes": {
+      "type": "string"
+    },
+    "worker_notes": {
+      "type": "string"
+    },
     "notes": {
       "type": "string"
     }
   },
   "required": [
-    "job_id"
+    "job_id",
+    "customer_id",
+    "worker_id"
   ],
   "rls": {
     "read": {

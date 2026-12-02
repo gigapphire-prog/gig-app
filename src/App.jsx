@@ -30,6 +30,8 @@ import Messages from '@/pages/Messages';
 import AccountSettings from '@/pages/AccountSettings';
 import Subscription from '@/pages/Subscription';
 import SubscriptionGate from '@/components/subscription/SubscriptionGate';
+import BookingCalendar from '@/pages/BookingCalendar';
+import WorkerSchedule from '@/pages/WorkerSchedule';
 
 import WorkerDashboard from '@/pages/WorkerDashboard';
 import WorkerProfileEdit from '@/pages/WorkerProfileEdit';
@@ -103,6 +105,7 @@ const AuthenticatedApp = () => {
         <Route path="/messages" element={<ProtectedRoute><Messages /></ProtectedRoute>} />
         <Route path="/account" element={<ProtectedRoute><AccountSettings /></ProtectedRoute>} />
         <Route path="/subscription" element={<ProtectedRoute><Subscription /></ProtectedRoute>} />
+        <Route path="/book" element={<ProtectedRoute requireType="customer"><SubscriptionGate><BookingCalendar /></SubscriptionGate></ProtectedRoute>} />
 
         <Route path="/worker" element={<ProtectedRoute requireType="worker"><WorkerDashboard /></ProtectedRoute>} />
         <Route path="/worker-profile" element={<ProtectedRoute requireType="worker"><WorkerProfileEdit /></ProtectedRoute>} />
@@ -110,6 +113,7 @@ const AuthenticatedApp = () => {
         <Route path="/available-jobs" element={<ProtectedRoute requireType="worker"><SubscriptionGate><AvailableJobs /></SubscriptionGate></ProtectedRoute>} />
         <Route path="/applications" element={<ProtectedRoute requireType="worker"><Applications /></ProtectedRoute>} />
         <Route path="/availability" element={<ProtectedRoute requireType="worker"><Availability /></ProtectedRoute>} />
+        <Route path="/schedule" element={<ProtectedRoute requireType="worker"><WorkerSchedule /></ProtectedRoute>} />
         <Route path="/earnings" element={<ProtectedRoute requireType="worker"><Earnings /></ProtectedRoute>} />
 
         <Route path="/admin" element={<ProtectedRoute requireAdmin><AdminDashboard /></ProtectedRoute>} />
