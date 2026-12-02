@@ -18,7 +18,7 @@ export default function Verification() {
   const [rules, setRules] = useState([]);
   const [settings, setSettings] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [form, setForm] = useState({ trade: '', credential_type: 'license', license_number: '', classification: '', issuing_authority: '', state: '', expiration_date: '' });
+  const [form, setForm] = useState({ trade: '', credential_type: 'license', license_number: '', classification: '', issuing_authority: '', state: '', expiration_date: '', insurer_name: '', policy_number: '', coverage_amount: '', coverage_type: 'general_liability' });
   const [fileUri, setFileUri] = useState('');
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -117,8 +117,12 @@ export default function Verification() {
         expiration_date: form.expiration_date || null,
         file_uri: fileUri,
         status: 'pending',
+        insurer_name: form.credential_type === 'insurance' ? form.insurer_name : '',
+        policy_number: form.credential_type === 'insurance' ? form.policy_number : '',
+        coverage_amount: form.credential_type === 'insurance' && form.coverage_amount ? Number(form.coverage_amount) : null,
+        coverage_type: form.credential_type === 'insurance' ? form.coverage_type : null,
       });
-      setForm({ trade: '', credential_type: 'license', license_number: '', classification: '', issuing_authority: '', state: '', expiration_date: '' });
+      setForm({ trade: '', credential_type: 'license', license_number: '', classification: '', issuing_authority: '', state: '', expiration_date: '', insurer_name: '', policy_number: '', coverage_amount: '', coverage_type: 'general_liability' });
       setFileUri('');
       setMessage('Credential submitted for review.');
       await load();
@@ -300,6 +304,32 @@ export default function Verification() {
                 {['license', 'certification', 'insurance', 'business'].map((t) => <option key={t} value={t}>{t}</option>)}
               </select>
             </div>
+            {form.credential_type === 'insurance' && (
+              <>
+                <div>
+                  <label className="text-[12px] font-medium text-brand-ink/60">Coverage type</label>
+                  <select value={form.coverage_type} onChange={(e) => setForm((f) => ({ ...f, coverage_type: e.target.value }))} className="mt-1 h-10 w-full rounded-lg border border-black/10 bg-white px-3 text-[12.5px] outline-none focus:border-brand-orange">
+                    <option value="general_liability">General liability</option>
+                    <option value="professional_liability">Professional liability</option>
+                    <option value="commercial_auto">Commercial auto</option>
+                    <option value="workers_comp">Workers compensation</option>
+                    <option value="other">Other</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-[12px] font-medium text-brand-ink/60">Insurer</label>
+                  <input value={form.insurer_name} onChange={(e) => setForm((f) => ({ ...f, insurer_name: e.target.value }))} placeholder="Insurance company" className="mt-1 h-10 w-full rounded-lg border border-black/10 px-3 text-[12.5px] outline-none focus:border-brand-orange" />
+                </div>
+                <div>
+                  <label className="text-[12px] font-medium text-brand-ink/60">Policy number</label>
+                  <input value={form.policy_number} onChange={(e) => setForm((f) => ({ ...f, policy_number: e.target.value }))} className="mt-1 h-10 w-full rounded-lg border border-black/10 px-3 text-[12.5px] outline-none focus:border-brand-orange" />
+                </div>
+                <div>
+                  <label className="text-[12px] font-medium text-brand-ink/60">Coverage amount (USD)</label>
+                  <input type="number" min="0" value={form.coverage_amount} onChange={(e) => setForm((f) => ({ ...f, coverage_amount: e.target.value }))} placeholder="e.g. 1000000" className="mt-1 h-10 w-full rounded-lg border border-black/10 px-3 text-[12.5px] outline-none focus:border-brand-orange" />
+                </div>
+              </>
+            )}
             <div>
               <label className="text-[12px] font-medium text-brand-ink/60">License / certificate number</label>
               <input value={form.license_number} onChange={(e) => setForm((f) => ({ ...f, license_number: e.target.value }))} className="mt-1 h-10 w-full rounded-lg border border-black/10 px-3 text-[12.5px] outline-none focus:border-brand-orange" />

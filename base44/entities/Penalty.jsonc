@@ -35,6 +35,10 @@
         "reliability_points",
         "no_show",
         "deposit_retained",
+        "warning",
+        "booking_restriction",
+        "suspension",
+        "termination",
         "manual_adjustment"
       ],
       "enumColors": [
@@ -42,6 +46,10 @@
         "purple",
         "red",
         "yellow",
+        "yellow",
+        "orange",
+        "red",
+        "red",
         "gray"
       ]
     },
@@ -89,6 +97,24 @@
     },
     "review_notes": {
       "type": "string"
+    },
+    "dispute_reason": {
+      "type": "string"
+    },
+    "disputed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "resolved_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "resolution": {
+      "type": "string"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time"
     }
   },
   "required": [
@@ -103,6 +129,9 @@
           "data.user_id": "{{user.id}}"
         },
         {
+          "created_by_id": "{{user.id}}"
+        },
+        {
           "user_condition": {
             "role": "admin"
           }
@@ -115,9 +144,16 @@
       }
     },
     "update": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "data.user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
     },
     "delete": {
       "user_condition": {

@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { notify, getSettings } from '../../shared/gig.ts';
 import { getStateProfile, getTradeRule } from '../../shared/compliance.ts';
+import { bookability } from '../../shared/reliability.ts';
 import { accessFor, currentSubscription } from '../../shared/subscriptions.ts';
 import {
   cancellationMoney,
@@ -86,6 +87,29 @@ export default async function (req) {
       }
       if (workerProfile.verification_status !== 'approved') {
         return Response.json({ error: 'This worker is not verified for bookings yet' }, { status: 400 });
+      }
+
+      const reliabilityGate = await bookability(base44, workerProfile.user_id);
+      if (!reliabilityGate.ok) return Response.json({ error: reliabilityGate.error }, { status: 409 });
+
+      if (!isAdmin) {
+        const requiredDocs = ['customer_terms', 'liability_disclosure', 'cancellation_policy', 'payment_disclosure'];
+        const signed = await base44.asServiceRole.entities.AgreementAcceptance.filter({
+          user_id: user.id,
+          agreement_type: { $in: requiredDocs },
+          signature_name: { $exists: true },
+        }).catch(() => null);
+        if (signed) {
+          const signedTypes = new Set(arr(signed).map((a) => a.agreement_type));
+          const missing = requiredDocs.filter((doc) => !signedTypes.has(doc));
+          if (missing.length) {
+            return Response.json({
+              error: 'Review and sign the required agreements before booking a service',
+              needs_agreements: true,
+              missing_agreements: missing,
+            }, { status: 409 });
+          }
+        }
       }
       if (body.worker_id === user.id) {
         return Response.json({ error: 'You cannot book yourself' }, { status: 400 });

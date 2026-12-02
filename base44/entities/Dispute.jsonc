@@ -8,6 +8,9 @@
     "job_title": {
       "type": "string"
     },
+    "booking_id": {
+      "type": "string"
+    },
     "raised_by_id": {
       "type": "string"
     },
@@ -28,11 +31,41 @@
     "against_id": {
       "type": "string"
     },
+    "complaint_type": {
+      "type": "string",
+      "enum": [
+        "work_quality",
+        "no_show",
+        "late_arrival",
+        "safety",
+        "fraud",
+        "unprofessional",
+        "refund",
+        "other"
+      ],
+      "enumColors": [
+        "orange",
+        "red",
+        "yellow",
+        "red",
+        "red",
+        "purple",
+        "blue",
+        "gray"
+      ],
+      "default": "work_quality"
+    },
     "reason": {
       "type": "string"
     },
     "details": {
       "type": "string"
+    },
+    "photos": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
     },
     "status": {
       "type": "string",
@@ -57,6 +90,10 @@
     },
     "resolved_by": {
       "type": "string"
+    },
+    "reliability_recorded": {
+      "type": "boolean",
+      "default": false
     }
   },
   "required": [

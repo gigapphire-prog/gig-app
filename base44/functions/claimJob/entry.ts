@@ -5,6 +5,7 @@ import {
   commissionRateFor, findBookingConflict, bookingWindow, recordAgreement,
 } from '../../shared/gig.ts';
 import { gateJobForWorker, complianceSnapshot } from '../../shared/compliance.ts';
+import { bookability } from '../../shared/reliability.ts';
 
 const OPEN_STATUSES = ['posted', 'applications_received'];
 const arr = (value) => (Array.isArray(value) ? value : (value?.items || []));
@@ -46,6 +47,9 @@ export default async function (req) {
         const licensed = await hasApprovedCredential(base44, worker.id, job.trade);
         if (!licensed) return Response.json({ error: 'This worker does not hold an approved credential for the required trade' }, { status: 409 });
       }
+
+      const reliabilityGate = await bookability(base44, worker.user_id);
+      if (!reliabilityGate.ok) return Response.json({ error: reliabilityGate.error }, { status: 409 });
 
       const gate = await gateJobForWorker(base44, job, worker);
       if (!gate.ok) return Response.json({ error: gate.error, compliance: gate.compliance }, { status: 409 });

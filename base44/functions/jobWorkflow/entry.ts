@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { notify, getSettings, audit } from '../../shared/gig.ts';
 import { cancellationTerms } from '../../shared/compliance.ts';
 import { cancellationMoney, cancellationTier, recordPenalty } from '../../shared/payments.ts';
+import { recordReliabilityEvent } from '../../shared/reliability.ts';
 
 const arr = (value) => (Array.isArray(value) ? value : (value?.items || []));
 
@@ -69,9 +70,14 @@ export default async function (req) {
       });
       const workerProfile = await base44.asServiceRole.entities.WorkerProfile.get(job.assigned_worker_id).catch(() => null);
       if (workerProfile) {
-        await base44.asServiceRole.entities.WorkerProfile.update(workerProfile.id, {
-          completed_jobs: (Number(workerProfile.completed_jobs) || 0) + 1,
-        }).catch(() => {});
+        await recordReliabilityEvent(base44, {
+          worker_profile_id: workerProfile.id,
+          event_type: 'job_completed',
+          job_id: job.id,
+          booking_id: booking?.id || '',
+          notes: `Completed "${job.title}" and approved by the customer`,
+          source: 'system',
+        }).catch((err) => console.error('reliability: completion event failed', err?.message));
       }
       await notify(base44, job.assigned_worker_id, 'completion_approved', 'Completion approved', `The customer approved "${job.title}". Your earnings are recorded on the job.`, `/jobs/${job.id}`);
       return Response.json({ ok: true, job: updated });
@@ -144,6 +150,15 @@ export default async function (req) {
           state: job.state || '',
           recorded_by: user.email,
         });
+        await recordReliabilityEvent(base44, {
+          worker_id: job.assigned_worker_id,
+          event_type: 'late_cancellation',
+          job_id: job.id,
+          booking_id: booking?.id || '',
+          notes: `Worker cancelled ${tier.label.toLowerCase()}: ${body.reason}`,
+          source: 'worker',
+          created_by_email: user.email,
+        }).catch((err) => console.error('reliability: cancellation event failed', err?.message));
       }
 
       if (refundAmount > 0 && paidPayment) {
@@ -187,6 +202,19 @@ export default async function (req) {
       });
       const updated = await base44.asServiceRole.entities.Job.update(job.id, { status: 'disputed', payment_status: 'disputed' });
       await syncBooking('disputed');
+      if (isCustomer && job.assigned_worker_id) {
+        await recordReliabilityEvent(base44, {
+          worker_id: job.assigned_worker_id,
+          event_type: 'complaint',
+          job_id: job.id,
+          booking_id: booking?.id || '',
+          dispute_id: dispute.id,
+          notes: `Customer dispute: ${body.reason}`,
+          source: 'customer',
+          created_by_email: user.email,
+        }).catch((err) => console.error('reliability: dispute event failed', err?.message));
+        await base44.asServiceRole.entities.Dispute.update(dispute.id, { reliability_recorded: true, complaint_type: 'work_quality' }).catch(() => {});
+      }
       await notify(base44, other, 'dispute_opened', 'Dispute opened', `A dispute was opened on "${job.title}". GIG support will review it.`, `/jobs/${job.id}`);
       return Response.json({ ok: true, dispute, job: updated });
     }
@@ -215,6 +243,18 @@ export default async function (req) {
         hidden: false,
         flagged: false,
       });
+
+      if (isCustomer && job.assigned_worker_id && (rating >= 4 || rating <= 2)) {
+        await recordReliabilityEvent(base44, {
+          worker_id: job.assigned_worker_id,
+          event_type: rating >= 4 ? 'review_positive' : 'review_negative',
+          job_id: job.id,
+          booking_id: booking?.id || '',
+          notes: `Customer left a ${rating}-star review`,
+          source: 'customer',
+          created_by_email: user.email,
+        }).catch((err) => console.error('reliability: review event failed', err?.message));
+      }
 
       if (isCustomer && job.assigned_worker_id) {
         const all = await base44.asServiceRole.entities.Review.filter({ reviewee_id: job.assigned_worker_id, reviewer_role: 'customer' });

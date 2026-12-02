@@ -1,0 +1,131 @@
+{
+  "name": "ReliabilityEvent",
+  "type": "object",
+  "properties": {
+    "worker_id": {
+      "type": "string"
+    },
+    "worker_profile_id": {
+      "type": "string"
+    },
+    "worker_email": {
+      "type": "string"
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "job_accepted",
+        "job_completed",
+        "late_cancellation",
+        "no_show",
+        "late_arrival",
+        "complaint",
+        "review_positive",
+        "review_negative",
+        "violation",
+        "warning",
+        "restriction",
+        "restriction_lifted",
+        "suspension",
+        "reinstatement",
+        "penalty_waived",
+        "documentation"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "orange",
+        "red",
+        "yellow",
+        "red",
+        "green",
+        "red",
+        "red",
+        "yellow",
+        "orange",
+        "green",
+        "red",
+        "green",
+        "gray",
+        "purple"
+      ]
+    },
+    "points": {
+      "type": "number",
+      "default": 0
+    },
+    "score_after": {
+      "type": "number"
+    },
+    "job_id": {
+      "type": "string"
+    },
+    "booking_id": {
+      "type": "string"
+    },
+    "penalty_id": {
+      "type": "string"
+    },
+    "dispute_id": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "system",
+        "admin",
+        "customer",
+        "worker"
+      ],
+      "enumColors": [
+        "gray",
+        "purple",
+        "blue",
+        "green"
+      ],
+      "default": "system"
+    },
+    "created_by_email": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "worker_id",
+    "event_type"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.worker_id": "{{user.id}}"
+        },
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

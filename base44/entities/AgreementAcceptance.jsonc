@@ -32,14 +32,20 @@
         "worker_terms",
         "service_waiver",
         "cancellation_policy",
-        "privacy_policy"
+        "privacy_policy",
+        "liability_disclosure",
+        "contractor_disclosure",
+        "payment_disclosure"
       ],
       "enumColors": [
         "blue",
         "purple",
         "orange",
         "yellow",
-        "gray"
+        "gray",
+        "red",
+        "green",
+        "blue"
       ],
       "default": "customer_terms"
     },
@@ -65,6 +71,16 @@
     },
     "policy_snapshot": {
       "type": "string"
+    },
+    "signature_name": {
+      "type": "string"
+    },
+    "signed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "document_hash": {
+      "type": "string"
     }
   },
   "required": [
@@ -76,6 +92,9 @@
       "$or": [
         {
           "data.user_id": "{{user.id}}"
+        },
+        {
+          "created_by_id": "{{user.id}}"
         },
         {
           "user_condition": {

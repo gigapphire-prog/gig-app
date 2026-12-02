@@ -166,6 +166,49 @@
     "profile_complete": {
       "type": "boolean",
       "default": false
+    },
+    "reliability_score": {
+      "type": "number",
+      "default": 100
+    },
+    "jobs_accepted": {
+      "type": "number",
+      "default": 0
+    },
+    "last_minute_cancellations": {
+      "type": "number",
+      "default": 0
+    },
+    "no_shows": {
+      "type": "number",
+      "default": 0
+    },
+    "late_arrivals": {
+      "type": "number",
+      "default": 0
+    },
+    "complaints_count": {
+      "type": "number",
+      "default": 0
+    },
+    "warnings_count": {
+      "type": "number",
+      "default": 0
+    },
+    "violations_count": {
+      "type": "number",
+      "default": 0
+    },
+    "reliability_updated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "booking_restricted_until": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "restriction_reason": {
+      "type": "string"
     }
   },
   "required": [
