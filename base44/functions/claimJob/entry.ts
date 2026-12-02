@@ -2,10 +2,12 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import {
   notify, getWorkerForUser, tradeRequiresLicense, hasApprovedCredential,
   ensureConversation, buildBooking, getSettings, commissionFor,
+  commissionRateFor, findBookingConflict, bookingWindow, recordAgreement,
 } from '../../shared/gig.ts';
 import { gateJobForWorker, complianceSnapshot } from '../../shared/compliance.ts';
 
 const OPEN_STATUSES = ['posted', 'applications_received'];
+const arr = (value) => (Array.isArray(value) ? value : (value?.items || []));
 
 export default async function (req) {
   try {
@@ -50,7 +52,14 @@ export default async function (req) {
 
       const settings = await getSettings(base44);
       const amount = Number(application.quote || job.budget || 0);
-      const split = commissionFor(amount, settings.commission_rate);
+      const rate = commissionRateFor(settings, worker);
+      const split = commissionFor(amount, rate);
+      const scheduledStart = job.scheduled_start || (job.preferred_date ? `${job.preferred_date}T${job.preferred_time || '09:00'}:00` : new Date().toISOString());
+      const window = bookingWindow(job, scheduledStart);
+      const conflict = await findBookingConflict(base44, worker.user_id, window.start, window.end, job.id);
+      if (conflict) {
+        return Response.json({ error: `This worker is already booked for "${conflict.job_title}" at that time` }, { status: 409 });
+      }
 
       const updated = await base44.asServiceRole.entities.Job.update(job.id, {
         assigned_worker_id: worker.user_id,
@@ -58,11 +67,11 @@ export default async function (req) {
         assigned_worker_name: worker.full_name,
         assigned_worker_photo: worker.photo_url || '',
         quoted_amount: amount,
-        commission_rate: settings.commission_rate,
+        commission_rate: rate,
         commission_amount: split.commission,
         worker_earnings: split.earnings,
         status: 'booking_confirmed',
-        scheduled_start: job.scheduled_start || (job.preferred_date ? `${job.preferred_date}T${job.preferred_time || '09:00'}:00` : new Date().toISOString()),
+        scheduled_start: scheduledStart,
         compliance_status: 'cleared',
         compliance_snapshot: complianceSnapshot(gate.compliance),
         compliance_checked_at: new Date().toISOString(),
@@ -108,15 +117,21 @@ export default async function (req) {
 
       const settings = await getSettings(base44);
       const amount = Number(job.budget || 0);
-      const split = commissionFor(amount, settings.commission_rate);
+      const rate = commissionRateFor(settings, worker);
+      const split = commissionFor(amount, rate);
       const scheduledStart = job.scheduled_start || (job.preferred_date ? `${job.preferred_date}T${job.preferred_time || '09:00'}:00` : new Date().toISOString());
+      const window = bookingWindow(job, scheduledStart);
+      const conflict = await findBookingConflict(base44, worker.user_id, window.start, window.end, job.id);
+      if (conflict) {
+        return Response.json({ error: `This worker is already booked for "${conflict.job_title}" at that time` }, { status: 409 });
+      }
       const updated = await base44.asServiceRole.entities.Job.update(job.id, {
         assigned_worker_id: worker.user_id,
         assigned_worker_email: worker.email,
         assigned_worker_name: worker.full_name,
         assigned_worker_photo: worker.photo_url || '',
         quoted_amount: amount,
-        commission_rate: settings.commission_rate,
+        commission_rate: rate,
         commission_amount: split.commission,
         worker_earnings: split.earnings,
         status: 'booking_confirmed',
@@ -145,8 +160,16 @@ export default async function (req) {
       return Response.json({ error: 'Your verification must be approved before you can take jobs' }, { status: 403 });
     }
     const platformSettings = await getSettings(base44);
-    if (platformSettings.subscription_required && !['active', 'promo'].includes(worker.subscription_status)) {
+    if (platformSettings.subscription_required && !['active', 'promo', 'trialing'].includes(worker.subscription_status)) {
       return Response.json({ error: 'An active GIG worker subscription is required to take jobs right now' }, { status: 403 });
+    }
+
+    const workerAgreements = arr(await base44.asServiceRole.entities.AgreementAcceptance.filter({ user_id: user.id, agreement_type: 'worker_terms' }));
+    if (!workerAgreements.length) {
+      return Response.json({
+        error: 'Review and accept the GIG worker terms and cancellation policy before taking jobs',
+        needs_agreement: true,
+      }, { status: 409 });
     }
     if (job.assigned_worker_id) return Response.json({ error: 'This job has already been claimed' }, { status: 409 });
 
@@ -190,8 +213,14 @@ export default async function (req) {
 
       const settings = await getSettings(base44);
       const amount = Number(job.budget || 0);
-      const split = commissionFor(amount, settings.commission_rate);
+      const rate = commissionRateFor(settings, worker);
+      const split = commissionFor(amount, rate);
       const scheduledStart = job.scheduled_start || (job.preferred_date ? `${job.preferred_date}T${job.preferred_time || '09:00'}:00` : new Date().toISOString());
+      const window = bookingWindow(job, scheduledStart);
+      const conflict = await findBookingConflict(base44, worker.user_id, window.start, window.end, job.id);
+      if (conflict) {
+        return Response.json({ error: `You are already booked for "${conflict.job_title}" at that time` }, { status: 409 });
+      }
 
       // Claim guard: only one worker can move the job out of an open status.
       await base44.asServiceRole.entities.Job.updateMany(
@@ -202,7 +231,7 @@ export default async function (req) {
           assigned_worker_name: worker.full_name,
           assigned_worker_photo: worker.photo_url || '',
           quoted_amount: amount,
-          commission_rate: settings.commission_rate,
+          commission_rate: rate,
           commission_amount: split.commission,
           worker_earnings: split.earnings,
           status: 'booking_confirmed',
@@ -223,7 +252,9 @@ export default async function (req) {
         await base44.asServiceRole.entities.Booking.create(buildBooking({ ...job, scheduled_start: scheduledStart }, worker.user_id, worker.email));
       }
       await ensureConversation(base44, { ...job, ...check }, worker);
-      await notify(base44, job.customer_id, 'booking_confirmed', 'Booking confirmed', `${worker.full_name} accepted "${job.title}".`, `/jobs/${job.id}`);
+      await recordAgreement(base44, { user, role: 'worker', type: 'worker_terms', job: { ...job, ...check }, policySnapshot: check.compliance_snapshot });
+      await recordAgreement(base44, { user, role: 'worker', type: 'cancellation_policy', job: { ...job, ...check }, policySnapshot: check.compliance_snapshot });
+      await notify(base44, job.customer_id, 'booking_confirmed', 'Booking confirmed', `${worker.full_name} accepted "${job.title}".`, `/jobs/${job.id}`, job.customer_email);
       await notify(base44, worker.user_id, 'booking_confirmed', 'Job claimed', `You claimed "${job.title}".`, `/jobs/${job.id}`);
       return Response.json({ ok: true, job: check });
     }

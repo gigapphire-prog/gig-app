@@ -388,3 +388,24 @@ export function complianceSnapshot(compliance) {
   ];
   return parts.filter(Boolean).join(' | ').slice(0, 900);
 }
+
+// Cancellation terms for a booked job. A fee is only ever applied when the
+// recorded state law permits it; otherwise the cancellation is free.
+export async function cancellationTerms(base44, job, settings) {
+  const resolved = await getStateProfile(base44, job?.state || job?.state_name);
+  const profile = resolved.profile;
+  const rule = profile ? await getTradeRule(base44, profile.state_abbr, job?.trade) : null;
+  const policies = resolvePolicies(profile, rule);
+  const windowHours = Number(settings?.cancellation_window_hours ?? 24);
+  const feePercent = Number(settings?.cancellation_fee_percent ?? 20);
+  const startMs = job?.scheduled_start ? new Date(job.scheduled_start).getTime() : null;
+  const hoursUntil = startMs ? Math.round(((startMs - Date.now()) / 3600000) * 10) / 10 : null;
+  const insideWindow = hoursUntil === null ? true : hoursUntil < windowHours;
+  const feePermitted = Boolean(policies.cancellation && policies.cancellation.status === 'permitted' && policies.cancellation.enforceable);
+  const reason = !feePermitted
+    ? `No cancellation fee applied: ${profile?.state_abbr || 'this location'} has not approved a cancellation fee (${policyLabel(policies.cancellation?.status)}).`
+    : insideWindow
+      ? `Cancelled ${hoursUntil}h before the scheduled start, inside the ${windowHours}h window.`
+      : `Cancelled ${hoursUntil}h before the scheduled start, outside the ${windowHours}h window.`;
+  return { profile, rule, policies, windowHours, feePercent, hoursUntil, insideWindow, feePermitted, reason };
+}

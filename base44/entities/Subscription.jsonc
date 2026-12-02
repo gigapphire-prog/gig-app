@@ -17,20 +17,38 @@
     "status": {
       "type": "string",
       "enum": [
+        "trialing",
         "active",
         "past_due",
         "cancelled",
         "promo"
       ],
       "enumColors": [
+        "blue",
         "green",
         "yellow",
         "red",
-        "blue"
+        "purple"
       ],
       "default": "active"
     },
+    "trial_started_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "trial_ends_at": {
+      "type": "string",
+      "format": "date-time"
+    },
     "current_period_end": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "cancel_at_period_end": {
+      "type": "boolean",
+      "default": false
+    },
+    "cancelled_at": {
       "type": "string",
       "format": "date-time"
     },
@@ -48,6 +66,9 @@
           "created_by_id": "{{user.id}}"
         },
         {
+          "data.worker_id": "{{user.id}}"
+        },
+        {
           "user_condition": {
             "role": "admin"
           }
@@ -61,6 +82,9 @@
       "$or": [
         {
           "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.worker_id": "{{user.id}}"
         },
         {
           "user_condition": {

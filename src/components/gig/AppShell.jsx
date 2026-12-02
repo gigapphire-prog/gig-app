@@ -43,6 +43,7 @@ const ADMIN = [
   { label: 'States & Compliance', to: '/admin/states', icon: MapPin },
   { label: 'Compliance Monitor', to: '/admin/compliance', icon: Activity },
   { label: 'Trades & Areas', to: '/admin/trades', icon: Tags },
+  { label: 'Agreements', to: '/admin/agreements', icon: FileCheck2 },
   { label: 'Settings', to: '/admin/settings', icon: Settings },
   { label: 'Messages', to: '/messages', icon: MessageSquare },
 ];

@@ -1,13 +1,15 @@
 // Shared server helpers for GIG marketplace functions.
 export const DEFAULT_SETTINGS = {
   commission_rate: 20,
-  subscription_price: 14,
+  subscription_price: 14.99,
+  trial_days: 3,
   subscriptions_enabled: true,
   subscription_required: false,
   promo_access_enabled: false,
   same_day_enabled: true,
   booking_lead_hours: 2,
   cancellation_window_hours: 24,
+  cancellation_fee_percent: 20,
   announcement: '',
   support_email: '',
   launch_state: 'Nationwide',
@@ -23,12 +25,37 @@ export async function getSettings(base44) {
   }
 }
 
-export async function notify(base44, userId, type, title, body, link) {
-  if (!userId) return;
+async function resolveEmail(base44, userId, email) {
+  if (email) return email;
   try {
-    await base44.asServiceRole.entities.Notification.create({ user_id: userId, type, title, body, link, read: false });
+    const user = await base44.asServiceRole.entities.User.get(userId);
+    return user?.email || '';
   } catch (e) {
-    // notifications must never break the workflow
+    return '';
+  }
+}
+
+export async function notify(base44, userId, type, title, body, link, email) {
+  if (!userId && !email) return;
+  if (userId) {
+    try {
+      await base44.asServiceRole.entities.Notification.create({ user_id: userId, type, title, body, link, read: false });
+    } catch (e) {
+      // notifications must never break the workflow
+    }
+  }
+  // Transactional email to registered app users. Delivery problems never break the workflow.
+  try {
+    const to = await resolveEmail(base44, userId, email);
+    if (!to) return;
+    await base44.asServiceRole.integrations.Core.SendEmail({
+      to,
+      subject: `GIG · ${title}`,
+      body: `${body}\n\n${link ? `Open in GIG: https://gig.app${link}` : ''}\n\nYou are receiving this because you have a GIG account.`,
+      category: 'transactional',
+    });
+  } catch (e) {
+    // email delivery is best effort
   }
 }
 
@@ -115,4 +142,63 @@ export function buildBooking(job, workerId, workerEmail) {
     status: 'confirmed',
     notes: '',
   };
+}
+
+export const AGREEMENT_VERSION = '1.0';
+const ACTIVE_SUBSCRIPTION_STATES = ['active', 'promo', 'trialing'];
+
+export function subscriptionIsActive(worker) {
+  return ACTIVE_SUBSCRIPTION_STATES.includes(worker?.subscription_status);
+}
+
+// A subscribed worker pays 0% commission; everyone else pays the platform rate.
+export function commissionRateFor(settings, worker) {
+  const base = Number(settings?.commission_rate ?? 20);
+  return subscriptionIsActive(worker) ? 0 : base;
+}
+
+export async function recordAgreement(base44, { user, role, type, job, policySnapshot, version }) {
+  try {
+    return await base44.asServiceRole.entities.AgreementAcceptance.create({
+      user_id: user.id,
+      user_email: user.email,
+      user_name: user.full_name || user.email,
+      role: role || 'customer',
+      agreement_type: type,
+      version: version || AGREEMENT_VERSION,
+      accepted_at: new Date().toISOString(),
+      job_id: job?.id || '',
+      job_title: job?.title || '',
+      state: job?.state || '',
+      trade: job?.trade || '',
+      policy_snapshot: policySnapshot || '',
+    });
+  } catch (e) {
+    return null;
+  }
+}
+
+// Prevents a worker from being booked into two overlapping jobs.
+export async function findBookingConflict(base44, workerUserId, startISO, endISO, excludeJobId) {
+  if (!workerUserId || !startISO) return null;
+  const rows = await base44.asServiceRole.entities.Booking.filter({
+    worker_id: workerUserId,
+    status: { $in: ['confirmed', 'on_the_way', 'in_progress'] },
+  });
+  const list = Array.isArray(rows) ? rows : (rows?.items || []);
+  const start = new Date(startISO).getTime();
+  const end = new Date(endISO).getTime();
+  const conflict = list.find((b) => {
+    if (excludeJobId && b.job_id === excludeJobId) return false;
+    const bookedStart = new Date(b.scheduled_start).getTime();
+    const bookedEnd = b.scheduled_end ? new Date(b.scheduled_end).getTime() : bookedStart + 2 * 3600 * 1000;
+    return start < bookedEnd && bookedStart < end;
+  });
+  return conflict || null;
+}
+
+export function bookingWindow(job, startISO) {
+  const hours = Number(job?.duration_hours) || 2;
+  const start = startISO || job?.scheduled_start || (job?.preferred_date ? `${job.preferred_date}T${job?.preferred_time || '09:00'}:00` : new Date().toISOString());
+  return { start, end: new Date(new Date(start).getTime() + hours * 3600 * 1000).toISOString() };
 }

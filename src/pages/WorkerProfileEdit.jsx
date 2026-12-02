@@ -7,7 +7,7 @@ import PageHead from '@/components/gig/PageHead';
 import StatusBadge from '@/components/gig/StatusBadge';
 import StateSelect from '@/components/gig/StateSelect';
 import StateMultiSelect from '@/components/gig/StateMultiSelect';
-import { AZ_CITIES, money } from '@/lib/gig';
+import { AZ_CITIES, money, formatDate } from '@/lib/gig';
 import { stateName } from '@/lib/states';
 
 export default function WorkerProfileEdit() {
@@ -28,6 +28,7 @@ export default function WorkerProfileEdit() {
   const [error, setError] = useState('');
   const [subNote, setSubNote] = useState('');
   const [subBusy, setSubBusy] = useState(false);
+  const [subInfo, setSubInfo] = useState(null);
 
   useEffect(() => {
     if (!user) return;
@@ -126,6 +127,34 @@ export default function WorkerProfileEdit() {
       setSaving(false);
     }
   };
+
+  useEffect(() => {
+    if (!user) return;
+    base44.functions.invoke('subscriptionOps', { action: 'status' })
+      .then((res) => setSubInfo(res.data || null))
+      .catch(() => {});
+  }, [user]);
+
+  const manageSubscription = async (action) => {
+    setSubBusy(true);
+    setSubNote('');
+    try {
+      const res = await base44.functions.invoke('subscriptionOps', { action });
+      if (res.data?.error) { setSubNote(res.data.error); return; }
+      const p = await base44.entities.WorkerProfile.filter({ user_id: user.id });
+      setProfile((p.items || [])[0] || null);
+      const status = await base44.functions.invoke('subscriptionOps', { action: 'status' });
+      setSubInfo(status.data || null);
+      setSubNote(action === 'cancel' ? 'Subscription cancelled.' : 'Free trial started.');
+    } catch (err) {
+      setSubNote(err.response?.data?.error || err.message || 'Could not update the subscription.');
+    } finally {
+      setSubBusy(false);
+    }
+  };
+
+  const subscription = subInfo?.subscription || null;
+  const trialUsed = Boolean(subscription?.trial_started_at);
 
   const subscribe = async () => {
     setSubBusy(true);
@@ -297,11 +326,29 @@ export default function WorkerProfileEdit() {
               <div className="mt-1"><StatusBadge status={profile?.subscription_status || 'none'} label={profile?.subscription_status === 'none' ? 'Not subscribed' : undefined} /></div>
             </div>
           </div>
-          <button onClick={subscribe} disabled={subBusy} className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-black/10 px-4 py-2.5 text-[12px] font-semibold disabled:opacity-60">
-            {subBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <BadgeCheck className="h-3.5 w-3.5" />} Subscribe with Base44 Payments
-          </button>
+          {subscription && ['active', 'trialing', 'promo'].includes(subscription.status) ? (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {subscription.status === 'trialing' && subscription.trial_ends_at && (
+                <span className="rounded-full bg-blue-50 px-3 py-1.5 text-[11px] font-semibold text-blue-700">Trial ends {formatDate(subscription.trial_ends_at)}</span>
+              )}
+              <button onClick={() => manageSubscription('cancel')} disabled={subBusy} className="inline-flex items-center gap-1.5 rounded-full border border-black/10 px-4 py-2.5 text-[12px] font-semibold disabled:opacity-60">
+                {subBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Cancel subscription
+              </button>
+            </div>
+          ) : (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {Number(settings?.trial_days || 0) > 0 && !trialUsed && (
+                <button onClick={() => manageSubscription('start_trial')} disabled={subBusy} className="inline-flex items-center gap-1.5 rounded-full bg-brand-orange px-4 py-2.5 text-[12px] font-semibold text-white disabled:opacity-60">
+                  {subBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Crown className="h-3.5 w-3.5" />} Start {Number(settings?.trial_days || 3)}-day free trial
+                </button>
+              )}
+              <button onClick={subscribe} disabled={subBusy} className="inline-flex items-center gap-1.5 rounded-full border border-black/10 px-4 py-2.5 text-[12px] font-semibold disabled:opacity-60">
+                <BadgeCheck className="h-3.5 w-3.5" /> Subscribe {money(settings?.subscription_price || 14.99)}/mo
+              </button>
+            </div>
+          )}
           {subNote && <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-[11.5px] text-amber-800">{subNote}</p>}
-          <p className="mt-2 text-[10.5px] text-brand-ink/40">Billing runs monthly through Base44 Payments. Status updates when the payment provider confirms the subscription.</p>
+          <p className="mt-2 text-[10.5px] text-brand-ink/40">Subscribed workers pay 0% commission on jobs they take. Billing runs monthly through Base44 Payments and starts only when you subscribe.</p>
         </section>
       )}
 

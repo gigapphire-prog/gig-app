@@ -1,5 +1,8 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
-import { notify } from '../../shared/gig.ts';
+import { notify, getSettings, audit } from '../../shared/gig.ts';
+import { cancellationTerms } from '../../shared/compliance.ts';
+
+const arr = (value) => (Array.isArray(value) ? value : (value?.items || []));
 
 export default async function (req) {
   try {
@@ -75,13 +78,48 @@ export default async function (req) {
 
     if (action === 'cancel') {
       if (!body.reason) return Response.json({ error: 'A cancellation reason is required' }, { status: 400 });
+      if (job.status === 'cancelled') return Response.json({ error: 'This job is already cancelled' }, { status: 409 });
+      if (job.status === 'paid') return Response.json({ error: 'A paid job must be handled through a dispute or refund' }, { status: 409 });
+
+      const settings = await getSettings(base44);
+      const terms = await cancellationTerms(base44, job, settings);
+      const payments = arr(await base44.asServiceRole.entities.Payment.filter({ job_id: job.id, status: 'succeeded' }));
+      const paidAmount = payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+      const paidPayment = payments[0] || null;
+
+      // A fee is only charged when the recorded state law permits it and the
+      // customer cancelled inside the notice window. Workers never charge the customer.
+      const feeApplies = isCustomer && paidAmount > 0 && terms.feePermitted && terms.insideWindow;
+      const fee = feeApplies ? Math.round(paidAmount * (terms.feePercent / 100) * 100) / 100 : 0;
+      const refundAmount = Math.max(0, Math.round((paidAmount - fee) * 100) / 100);
+      const policyNote = `${terms.reason} Notice window: ${terms.windowHours}h. Cancellation fee: $${fee.toFixed(2)}. Refund: $${refundAmount.toFixed(2)}.`;
+
       const updated = await base44.asServiceRole.entities.Job.update(job.id, {
         status: 'cancelled',
         cancellation_reason: body.reason,
+        cancelled_by: user.email,
+        cancelled_at: new Date().toISOString(),
+        cancellation_policy: policyNote,
+        cancellation_fee: fee,
+        refund_amount: refundAmount,
       });
       await syncBooking('cancelled', { cancellation_reason: body.reason, cancelled_by: user.email });
-      await notify(base44, isCustomer ? job.assigned_worker_id : job.customer_id, 'job_cancelled', 'Job cancelled', `"${job.title}" was cancelled: ${body.reason}`, `/jobs/${job.id}`);
-      return Response.json({ ok: true, job: updated });
+
+      if (refundAmount > 0 && paidPayment) {
+        await base44.asServiceRole.entities.Refund.create({
+          payment_id: paidPayment.id,
+          job_id: job.id,
+          amount: refundAmount,
+          reason: `${body.reason} — cancellation refund requested by ${user.email}`,
+          status: 'requested',
+          processed_by: '',
+        });
+      }
+
+      await notify(base44, job.customer_id, 'job_cancelled', 'Job cancelled', `"${job.title}" was cancelled: ${body.reason}. ${policyNote}`, `/jobs/${job.id}`, job.customer_email);
+      await notify(base44, job.assigned_worker_id, 'job_cancelled', 'Job cancelled', `"${job.title}" was cancelled: ${body.reason}. ${policyNote}`, `/jobs/${job.id}`, job.assigned_worker_email);
+      await audit(base44, user, 'cancel_job', 'Job', job.id, policyNote);
+      return Response.json({ ok: true, job: updated, cancellation: { fee, refund: refundAmount, policy: policyNote } });
     }
 
     if (action === 'dispute') {

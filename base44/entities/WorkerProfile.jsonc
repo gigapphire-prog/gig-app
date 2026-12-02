@@ -132,6 +132,7 @@
       "type": "string",
       "enum": [
         "none",
+        "trialing",
         "active",
         "past_due",
         "cancelled",
@@ -139,10 +140,11 @@
       ],
       "enumColors": [
         "gray",
+        "blue",
         "green",
         "yellow",
         "red",
-        "blue"
+        "purple"
       ],
       "default": "none"
     },

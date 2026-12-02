@@ -23,6 +23,40 @@ export default function Verification() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [termsAccepted, setTermsAccepted] = useState(null);
+  const [agreeBusy, setAgreeBusy] = useState(false);
+
+  useEffect(() => {
+    if (!user) return;
+    base44.entities.AgreementAcceptance.filter({ user_id: user.id, agreement_type: 'worker_terms' })
+      .then((res) => setTermsAccepted((res.items || []).length > 0))
+      .catch(() => setTermsAccepted(false));
+  }, [user]);
+
+  const acceptTerms = async () => {
+    setAgreeBusy(true);
+    setError('');
+    try {
+      const acceptedAt = new Date().toISOString();
+      await base44.entities.AgreementAcceptance.bulkCreate(['worker_terms', 'cancellation_policy'].map((type) => ({
+        user_id: user.id,
+        user_email: user.email,
+        user_name: worker?.full_name || user.full_name || user.email,
+        role: 'worker',
+        agreement_type: type,
+        version: '1.0',
+        accepted_at: acceptedAt,
+        state: worker?.state || '',
+        trade: (worker?.trades || []).join(', '),
+      })));
+      setTermsAccepted(true);
+      setMessage('Worker terms and cancellation policy accepted and recorded.');
+    } catch (e) {
+      setError('Could not record your acceptance. Try again.');
+    } finally {
+      setAgreeBusy(false);
+    }
+  };
 
   const load = async () => {
     const p = await base44.entities.WorkerProfile.filter({ user_id: user.id });
@@ -190,6 +224,27 @@ export default function Verification() {
           </div>
         </div>
       )}
+
+      <section className={`mb-5 rounded-xl border p-5 ${termsAccepted ? 'border-emerald-200 bg-emerald-50/50' : 'border-amber-200 bg-amber-50/50'}`}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="max-w-[620px]">
+            <p className="flex items-center gap-2 font-display text-[15px] font-extrabold">
+              {termsAccepted ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : <AlertTriangle className="h-4 w-4 text-amber-600" />}
+              Worker terms & cancellation policy
+            </p>
+            <p className="mt-1 text-[12px] leading-relaxed text-brand-ink/60">
+              {termsAccepted
+                ? 'Accepted and on file. GIG support can review your acceptance record at any time.'
+                : 'You must accept the GIG worker terms and the cancellation policy before you can take jobs. A cancellation fee is only ever applied where state law allows it.'}
+            </p>
+          </div>
+          {!termsAccepted && (
+            <button onClick={acceptTerms} disabled={agreeBusy} className="inline-flex items-center gap-1.5 rounded-full bg-brand-orange px-4 py-2.5 text-[12px] font-semibold text-white disabled:opacity-60">
+              {agreeBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ShieldCheck className="h-3.5 w-3.5" />} Accept terms
+            </button>
+          )}
+        </div>
+      </section>
 
       <div className="grid gap-5 lg:grid-cols-[1.15fr_0.85fr]">
         <section className="rounded-xl border border-black/10 bg-white p-5">

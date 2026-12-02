@@ -26,6 +26,7 @@ export default function PostJob() {
   const [photos, setPhotos] = useState([]);
   const [compliance, setCompliance] = useState(null);
   const [checking, setChecking] = useState(false);
+  const [accepted, setAccepted] = useState(false);
   const [form, setForm] = useState({
     title: '', trade: '', description: '', address: '', city: '', state: 'AZ', zip: '',
     schedule_option: 'future', preferred_date: isoForSchedule('future'), preferred_time: '09:00',
@@ -97,6 +98,7 @@ export default function PostJob() {
     if (!form.state) { setError('Choose the state where the work happens.'); return; }
     if (!compliance?.allowed) { setError(compliance?.reason || 'Check the service location and trade before posting.'); return; }
     if (!form.budget || Number(form.budget) <= 0) { setError('Add a budget for the job.'); return; }
+    if (!accepted) { setError('Please confirm you reviewed the service terms and cancellation policy.'); return; }
     setSaving(true);
     try {
       const preferredDate = isoForSchedule(form.schedule_option, form.preferred_date);
@@ -117,6 +119,7 @@ export default function PostJob() {
         compliance_snapshot: compliance.reason,
         compliance_checked_at: new Date().toISOString(),
         policy_snapshot: JSON.stringify(compliance.policies || {}),
+        policies_acknowledged_at: new Date().toISOString(),
         preferred_date: preferredDate,
         preferred_time: form.preferred_time,
         duration_hours: Number(form.duration_hours),
@@ -139,6 +142,23 @@ export default function PostJob() {
         })));
       }
 
+      const acceptedAt = new Date().toISOString();
+      const policySnapshot = JSON.stringify(compliance.policies || {});
+      await base44.entities.AgreementAcceptance.bulkCreate(['customer_terms', 'service_waiver', 'cancellation_policy'].map((type) => ({
+        user_id: user.id,
+        user_email: user.email,
+        user_name: profile?.full_name || user.full_name || user.email,
+        role: 'customer',
+        agreement_type: type,
+        version: '1.0',
+        accepted_at: acceptedAt,
+        job_id: job.id,
+        job_title: job.title,
+        state: form.state,
+        trade: form.trade,
+        policy_snapshot: policySnapshot,
+      })));
+
       if (workerId) {
         const res = await base44.functions.invoke('claimJob', { action: 'book', job_id: job.id, worker_id: workerId });
         if (res.data?.error) {
@@ -155,7 +175,8 @@ export default function PostJob() {
     }
   };
 
-  const commissionRate = settings?.commission_rate ?? 20;
+  const subscribedWorker = Boolean(worker && ['active', 'trialing', 'promo'].includes(worker.subscription_status));
+  const commissionRate = subscribedWorker ? 0 : (settings?.commission_rate ?? 20);
   const commission = form.budget ? Math.round(Number(form.budget) * (commissionRate / 100) * 100) / 100 : 0;
 
   return (
@@ -345,6 +366,13 @@ export default function PostJob() {
               ))}
             </div>
           </section>
+
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-black/10 bg-white p-3">
+            <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-0.5 h-4 w-4 accent-brand-orange" />
+            <span className="text-[11.5px] leading-relaxed text-brand-ink/60">
+              I reviewed the GIG service terms, the cancellation policy and the location-specific policies shown above, and I accept them for this booking.
+            </span>
+          </label>
 
           {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-[12px] text-red-700">{error}</p>}
 

@@ -47,6 +47,7 @@ import AdminTrades from '@/pages/admin/AdminTrades';
 import AdminStates from '@/pages/admin/AdminStates';
 import AdminComplianceMonitor from '@/pages/admin/AdminComplianceMonitor';
 import AdminSettings from '@/pages/admin/AdminSettings';
+import AdminAgreements from '@/pages/admin/AdminAgreements';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -117,6 +118,7 @@ const AuthenticatedApp = () => {
         <Route path="/admin/states" element={<ProtectedRoute requireAdmin><AdminStates /></ProtectedRoute>} />
         <Route path="/admin/compliance" element={<ProtectedRoute requireAdmin><AdminComplianceMonitor /></ProtectedRoute>} />
         <Route path="/admin/settings" element={<ProtectedRoute requireAdmin><AdminSettings /></ProtectedRoute>} />
+        <Route path="/admin/agreements" element={<ProtectedRoute requireAdmin><AdminAgreements /></ProtectedRoute>} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>

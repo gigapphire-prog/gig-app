@@ -8,7 +8,11 @@
     },
     "subscription_price": {
       "type": "number",
-      "default": 14
+      "default": 14.99
+    },
+    "trial_days": {
+      "type": "number",
+      "default": 3
     },
     "subscriptions_enabled": {
       "type": "boolean",
@@ -33,6 +37,10 @@
     "cancellation_window_hours": {
       "type": "number",
       "default": 24
+    },
+    "cancellation_fee_percent": {
+      "type": "number",
+      "default": 20
     },
     "announcement": {
       "type": "string"

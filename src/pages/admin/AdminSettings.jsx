@@ -14,6 +14,8 @@ export default function AdminSettings() {
   const [subs, setSubs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [sweepBusy, setSweepBusy] = useState(false);
+  const [sweepNote, setSweepNote] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
@@ -51,6 +53,8 @@ export default function AdminSettings() {
         same_day_enabled: Boolean(settings.same_day_enabled),
         booking_lead_hours: Number(settings.booking_lead_hours),
         cancellation_window_hours: Number(settings.cancellation_window_hours),
+        cancellation_fee_percent: Number(settings.cancellation_fee_percent || 20),
+        trial_days: Number(settings.trial_days || 3),
         announcement: settings.announcement || '',
         support_email: settings.support_email || '',
         launch_state: settings.launch_state || 'Nationwide',
@@ -63,6 +67,22 @@ export default function AdminSettings() {
       setError(err.response?.data?.error || err.message || 'Could not save settings');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const runSweep = async () => {
+    setSweepBusy(true);
+    setSweepNote('');
+    try {
+      const res = await base44.functions.invoke('checkUpcomingEvents', {});
+      if (res.data?.error) throw new Error(res.data.error);
+      setSweepNote(`Sweep complete: ${res.data.trialsExpired || 0} trial(s) expired, ${res.data.subscriptionsLapsed || 0} subscription(s) lapsed, ${res.data.remindersSent || 0} reminder(s) sent.`);
+      const sub = await base44.entities.Subscription.list('-created_date', 200).catch(() => []);
+      setSubs(arr(sub));
+    } catch (err) {
+      setSweepNote(err.response?.data?.error || err.message || 'The maintenance sweep failed.');
+    } finally {
+      setSweepBusy(false);
     }
   };
 
@@ -137,6 +157,15 @@ export default function AdminSettings() {
                 <label className="text-[12px] font-medium text-brand-ink/60">Cancellation window (hours)</label>
                 <input type="number" min="0" value={settings.cancellation_window_hours} onChange={(e) => update('cancellation_window_hours', e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-black/10 px-3 text-[13px] outline-none focus:border-brand-orange" />
               </div>
+              <div>
+                <label className="text-[12px] font-medium text-brand-ink/60">Late cancellation fee (%)</label>
+                <input type="number" min="0" max="100" value={settings.cancellation_fee_percent ?? 20} onChange={(e) => update('cancellation_fee_percent', e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-black/10 px-3 text-[13px] outline-none focus:border-brand-orange" />
+                <p className="mt-1 text-[10.5px] text-brand-ink/40">Only charged where the recorded state law permits a cancellation fee.</p>
+              </div>
+              <div>
+                <label className="text-[12px] font-medium text-brand-ink/60">Free trial (days)</label>
+                <input type="number" min="0" value={settings.trial_days ?? 3} onChange={(e) => update('trial_days', e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-black/10 px-3 text-[13px] outline-none focus:border-brand-orange" />
+              </div>
               <div className="sm:col-span-2">
                 <label className="flex items-center justify-between rounded-lg border border-black/10 px-3 py-2.5 text-[12px]">
                   <span>Allow same-day bookings</span>
@@ -200,6 +229,15 @@ export default function AdminSettings() {
                 </div>
               ))}
             </div>
+          </section>
+
+          <section className="rounded-xl border border-black/10 bg-white p-5">
+            <p className="font-display text-[15px] font-extrabold">Maintenance sweep</p>
+            <p className="mt-1 text-[12px] leading-relaxed text-brand-ink/55">Expires finished free trials and lapsed billing periods, and sends 24-hour booking reminders to the customer and the worker.</p>
+            <button onClick={runSweep} disabled={sweepBusy} className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-brand-black px-4 py-2.5 text-[12px] font-semibold text-white disabled:opacity-60">
+              {sweepBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Run maintenance sweep
+            </button>
+            {sweepNote && <p className="mt-2 rounded-lg bg-brand-mist/70 px-3 py-2 text-[11.5px] text-brand-ink/65">{sweepNote}</p>}
           </section>
 
           <section className="rounded-xl border border-black/10 bg-white p-5">

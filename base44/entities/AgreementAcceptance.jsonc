@@ -1,0 +1,101 @@
+{
+  "name": "AgreementAcceptance",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string"
+    },
+    "user_email": {
+      "type": "string"
+    },
+    "user_name": {
+      "type": "string"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "customer",
+        "worker",
+        "admin"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "gray"
+      ],
+      "default": "customer"
+    },
+    "agreement_type": {
+      "type": "string",
+      "enum": [
+        "customer_terms",
+        "worker_terms",
+        "service_waiver",
+        "cancellation_policy",
+        "privacy_policy"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "orange",
+        "yellow",
+        "gray"
+      ],
+      "default": "customer_terms"
+    },
+    "version": {
+      "type": "string",
+      "default": "1.0"
+    },
+    "accepted_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "job_id": {
+      "type": "string"
+    },
+    "job_title": {
+      "type": "string"
+    },
+    "state": {
+      "type": "string"
+    },
+    "trade": {
+      "type": "string"
+    },
+    "policy_snapshot": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "user_id",
+    "agreement_type"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

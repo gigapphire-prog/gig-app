@@ -247,6 +247,24 @@
     "cancellation_reason": {
       "type": "string"
     },
+    "cancelled_by": {
+      "type": "string"
+    },
+    "cancelled_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "cancellation_policy": {
+      "type": "string"
+    },
+    "cancellation_fee": {
+      "type": "number",
+      "default": 0
+    },
+    "refund_amount": {
+      "type": "number",
+      "default": 0
+    },
     "completion_notes": {
       "type": "string"
     }
