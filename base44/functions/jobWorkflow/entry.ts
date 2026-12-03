@@ -196,8 +196,10 @@ export default async function (req) {
         raised_by_name: user.full_name || user.email,
         raised_by_role: isCustomer ? 'customer' : 'worker',
         against_id: other || '',
+        complaint_type: body.complaint_type || 'work_quality',
         reason: body.reason,
         details: body.details || '',
+        photos: Array.isArray(body.photos) ? body.photos : [],
         status: 'open',
       });
       const updated = await base44.asServiceRole.entities.Job.update(job.id, { status: 'disputed', payment_status: 'disputed' });
@@ -213,7 +215,7 @@ export default async function (req) {
           source: 'customer',
           created_by_email: user.email,
         }).catch((err) => console.error('reliability: dispute event failed', err?.message));
-        await base44.asServiceRole.entities.Dispute.update(dispute.id, { reliability_recorded: true, complaint_type: 'work_quality' }).catch(() => {});
+        await base44.asServiceRole.entities.Dispute.update(dispute.id, { reliability_recorded: true }).catch(() => {});
       }
       await notify(base44, other, 'dispute_opened', 'Dispute opened', `A dispute was opened on "${job.title}". GIG support will review it.`, `/jobs/${job.id}`);
       return Response.json({ ok: true, dispute, job: updated });
@@ -258,9 +260,10 @@ export default async function (req) {
 
       if (isCustomer && job.assigned_worker_id) {
         const all = await base44.asServiceRole.entities.Review.filter({ reviewee_id: job.assigned_worker_id, reviewer_role: 'customer' });
-        const list = Array.isArray(all) ? all : (all?.items || []);
+        const list = (Array.isArray(all) ? all : (all?.items || [])).filter((r) => !r.hidden);
         const avg = list.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) / (list.length || 1);
-        const worker = await base44.asServiceRole.entities.WorkerProfile.get(job.assigned_worker_id).catch(() => null);
+        const workerRows = await base44.asServiceRole.entities.WorkerProfile.filter({ user_id: job.assigned_worker_id }).catch(() => []);
+        const worker = (Array.isArray(workerRows) ? workerRows : (workerRows?.items || []))[0] || null;
         if (worker) {
           await base44.asServiceRole.entities.WorkerProfile.update(worker.id, {
             rating: Math.round(avg * 10) / 10,

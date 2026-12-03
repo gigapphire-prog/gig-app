@@ -3,7 +3,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 const PUBLIC_FIELDS = [
   'id', 'user_id', 'full_name', 'photo_url', 'headline', 'bio', 'city', 'state', 'state_name', 'service_states', 'zip', 'service_radius', 'trades',
   'skills', 'years_experience', 'hourly_rate', 'pricing_type', 'accepts_same_day', 'accepts_advance',
-  'verification_status', 'rating', 'review_count', 'completed_jobs', 'availability_summary', 'subscription_status',
+  'verification_status', 'rating', 'review_count', 'completed_jobs', 'availability_summary', 'subscription_status', 'reliability_score',
 ];
 
 function pick(worker) {

@@ -57,6 +57,7 @@ import AdminSettings from '@/pages/admin/AdminSettings';
 import AdminAgreements from '@/pages/admin/AdminAgreements';
 import AdminSubscriptions from '@/pages/admin/AdminSubscriptions';
 import AdminReliability from '@/pages/admin/AdminReliability';
+import AdminReviews from '@/pages/admin/AdminReviews';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -136,6 +137,7 @@ const AuthenticatedApp = () => {
         <Route path="/admin/agreements" element={<ProtectedRoute requireAdmin><AdminAgreements /></ProtectedRoute>} />
         <Route path="/admin/subscriptions" element={<ProtectedRoute requireAdmin><AdminSubscriptions /></ProtectedRoute>} />
         <Route path="/admin/reliability" element={<ProtectedRoute requireAdmin><AdminReliability /></ProtectedRoute>} />
+        <Route path="/admin/reviews" element={<ProtectedRoute requireAdmin><AdminReviews /></ProtectedRoute>} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>

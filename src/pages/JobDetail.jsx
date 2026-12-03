@@ -12,6 +12,7 @@ import TradeIcon from '@/components/gig/TradeIcon';
 import PrivateFiles from '@/components/gig/PrivateFiles';
 import JobChat from '@/components/gig/JobChat';
 import ReviewDialog from '@/components/gig/ReviewDialog';
+import ReviewList from '@/components/gig/ReviewList';
 import CustomerPolicyPanel from '@/components/gig/CustomerPolicyPanel';
 import { money, formatDate, formatTime } from '@/lib/gig';
 
@@ -37,7 +38,7 @@ export default function JobDetail() {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [disputeOpen, setDisputeOpen] = useState(false);
-  const [disputeForm, setDisputeForm] = useState({ reason: '', details: '' });
+  const [disputeForm, setDisputeForm] = useState({ complaint_type: 'work_quality', reason: '', details: '', photos: [] });
   const [payNotice, setPayNotice] = useState('');
   const [uploading, setUploading] = useState(false);
   const [policies, setPolicies] = useState(null);
@@ -52,7 +53,7 @@ export default function JobDetail() {
         base44.entities.Review.filter({ job_id: id }),
       ]);
       setBooking((b.items || [])[0] || null);
-      setReviews(r.items || []);
+      setReviews((r.items || []).filter((x) => !x.hidden));
       if (user && (j.customer_id === user.id || user.role === 'admin')) {
         const apps = await base44.entities.JobApplication.filter({ job_id: id }, { sort: '-created_date' });
         setApplications(apps.items || []);
@@ -135,6 +136,25 @@ export default function JobDetail() {
       setCompleteForm((f) => ({ ...f, photos: [...f.photos, res.file_uri] }));
     } catch (e) {
       setError('Could not upload that photo.');
+    } finally {
+      setUploading(false);
+      event.target.value = '';
+    }
+  };
+
+  const uploadDispute = async (event) => {
+    const files = Array.from(event.target.files || []);
+    if (!files.length) return;
+    setUploading(true);
+    try {
+      const uploaded = [];
+      for (const file of files) {
+        const res = await base44.integrations.Core.UploadPrivateFile({ file });
+        if (res?.file_uri) uploaded.push(res.file_uri);
+      }
+      setDisputeForm((f) => ({ ...f, photos: [...f.photos, ...uploaded] }));
+    } catch (e) {
+      setError('Could not upload that file.');
     } finally {
       setUploading(false);
       event.target.value = '';
@@ -336,10 +356,25 @@ export default function JobDetail() {
           <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/60 p-4">
             <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-amber-900"><AlertTriangle className="h-4 w-4" /> Open a dispute</p>
             <div className="mt-2 grid gap-2">
+              <select value={disputeForm.complaint_type} onChange={(e) => setDisputeForm((f) => ({ ...f, complaint_type: e.target.value }))} className="h-10 rounded-lg border border-black/10 bg-white px-3 text-[12.5px] outline-none focus:border-amber-400">
+                <option value="work_quality">Work quality</option>
+                <option value="no_show">No show</option>
+                <option value="late_arrival">Late arrival</option>
+                <option value="safety">Safety concern</option>
+                <option value="fraud">Fraud or fake documents</option>
+                <option value="unprofessional">Unprofessional conduct</option>
+                <option value="refund">Refund request</option>
+                <option value="other">Something else</option>
+              </select>
               <input value={disputeForm.reason} onChange={(e) => setDisputeForm((f) => ({ ...f, reason: e.target.value }))} placeholder="Reason" className="h-10 rounded-lg border border-black/10 px-3 text-[12.5px] outline-none focus:border-amber-400" />
               <textarea rows={3} value={disputeForm.details} onChange={(e) => setDisputeForm((f) => ({ ...f, details: e.target.value }))} placeholder="What happened?" className="rounded-lg border border-black/10 p-2.5 text-[12.5px] outline-none focus:border-amber-400" />
+              <label className="inline-flex w-fit cursor-pointer items-center gap-1.5 text-[11px] font-semibold text-amber-900/70">
+                {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
+                {uploading ? 'Uploading...' : `Attach evidence (${disputeForm.photos.length})`}
+                <input type="file" multiple accept="image/*,.pdf" onChange={uploadDispute} className="hidden" disabled={uploading} />
+              </label>
               <button
-                onClick={async () => { await workflow('dispute', disputeForm); setDisputeOpen(false); }}
+                onClick={async () => { await workflow('dispute', disputeForm); setDisputeOpen(false); setDisputeForm({ complaint_type: 'work_quality', reason: '', details: '', photos: [] }); }}
                 disabled={!disputeForm.reason}
                 className="w-fit rounded-full bg-amber-600 px-4 py-2.5 text-[12px] font-semibold text-white disabled:opacity-50"
               >
@@ -439,12 +474,7 @@ export default function JobDetail() {
             <section className="rounded-xl border border-black/10 bg-white p-5">
               <p className="font-display text-[15px] font-extrabold">Reviews on this job</p>
               <div className="mt-3 space-y-2">
-                {reviews.map((r) => (
-                  <div key={r.id} className="rounded-lg border border-black/10 p-3">
-                    <div className="flex items-center justify-between"><p className="text-[12.5px] font-semibold">{r.reviewer_name} → {r.reviewee_name}</p><Stars value={r.rating} /></div>
-                    <p className="mt-1 text-[12px] text-brand-ink/60">{r.comment}</p>
-                  </div>
-                ))}
+                <ReviewList reviews={reviews} currentUserId={user?.id} canReport={isCustomer || isWorker} onReported={load} />
               </div>
             </section>
           )}

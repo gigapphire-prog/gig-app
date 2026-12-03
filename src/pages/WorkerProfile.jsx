@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { MapPin, BadgeCheck, Briefcase, CalendarDays, ArrowLeft, ShieldCheck, Star } from 'lucide-react';
+import { MapPin, BadgeCheck, Briefcase, CalendarDays, ArrowLeft, ShieldCheck, Star, Activity } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import Stars from '@/components/gig/Stars';
+import ReviewList from '@/components/gig/ReviewList';
 import TradeIcon from '@/components/gig/TradeIcon';
 import StatusBadge from '@/components/gig/StatusBadge';
 import { money, formatDate, DAY_NAMES } from '@/lib/gig';
@@ -16,22 +17,21 @@ export default function WorkerProfile() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const res = await base44.functions.invoke('browseWorkers', { id });
-        if (res.data?.error) { setError(res.data.error); setLoading(false); return; }
-        setData(res.data);
-        const r = await base44.entities.Review.filter({ reviewee_id: res.data.worker.user_id, hidden: false }, { sort: '-created_date', limit: 20 });
-        setReviews(r.items || []);
-      } catch (e) {
-        setError('This worker profile is not available.');
-      } finally {
-        setLoading(false);
-      }
-    };
-    load();
-  }, [id]);
+  const load = async () => {
+    try {
+      const res = await base44.functions.invoke('browseWorkers', { id });
+      if (res.data?.error) { setError(res.data.error); setLoading(false); return; }
+      setData(res.data);
+      const r = await base44.entities.Review.filter({ reviewee_id: res.data.worker.user_id, hidden: false }, { sort: '-created_date', limit: 20 });
+      setReviews(r.items || []);
+    } catch (e) {
+      setError('This worker profile is not available.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { load(); }, [id]);
 
   if (loading) {
     return <div className="mx-auto max-w-5xl"><div className="h-64 animate-pulse rounded-xl bg-white" /></div>;
@@ -49,6 +49,14 @@ export default function WorkerProfile() {
 
   const { worker, availability = [], credentials = [] } = data;
   const isSelf = user?.id === worker.user_id;
+  const reliability = Number(worker.reliability_score ?? 100);
+  const reliabilityTier = reliability >= 90 ? ['Excellent', 'bg-emerald-50 text-emerald-700 border-emerald-200']
+    : reliability >= 75 ? ['Good', 'bg-blue-50 text-blue-700 border-blue-200']
+      : reliability >= 50 ? ['Watch', 'bg-amber-50 text-amber-700 border-amber-200']
+        : ['At risk', 'bg-red-50 text-red-700 border-red-200'];
+  const serviceStates = Array.isArray(worker.service_states) && worker.service_states.length
+    ? worker.service_states
+    : [worker.state].filter(Boolean);
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -91,6 +99,18 @@ export default function WorkerProfile() {
             <div><p className="text-[10.5px] uppercase tracking-wider text-brand-ink/40">Completed jobs</p><p className="mt-1 font-display text-lg font-extrabold">{worker.completed_jobs || 0}</p></div>
             <div><p className="text-[10.5px] uppercase tracking-wider text-brand-ink/40">Experience</p><p className="mt-1 font-display text-lg font-extrabold">{worker.years_experience || 0} yrs</p></div>
             <div><p className="text-[10.5px] uppercase tracking-wider text-brand-ink/40">Service area</p><p className="mt-1 text-[13px] font-semibold">{worker.city || 'Arizona'} · {worker.service_radius || 25} mi</p></div>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-black/5 pt-4">
+            <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10.5px] font-semibold ${reliabilityTier[1]}`}>
+              <Activity className="h-3 w-3" /> Reliability {reliability}/100 · {reliabilityTier[0]}
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-2.5 py-1 text-[10.5px] font-semibold text-brand-ink/60">
+              <ShieldCheck className="h-3 w-3 text-brand-orange" /> {credentials.length} verified credential{credentials.length === 1 ? '' : 's'}
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-2.5 py-1 text-[10.5px] font-semibold text-brand-ink/60">
+              <MapPin className="h-3 w-3" /> Serves {serviceStates.length ? serviceStates.join(', ') : 'on request'}
+            </span>
           </div>
         </div>
       </div>
@@ -135,17 +155,7 @@ export default function WorkerProfile() {
           <section className="rounded-xl border border-black/10 bg-white p-5">
             <p className="font-display text-[15px] font-extrabold">Reviews</p>
             <div className="mt-3 space-y-3">
-              {reviews.length === 0 && <p className="text-[12px] text-brand-ink/45">No reviews yet. Reviews appear after completed jobs.</p>}
-              {reviews.map((r) => (
-                <div key={r.id} className="rounded-lg border border-black/10 p-3">
-                  <div className="flex items-center justify-between">
-                    <p className="text-[12.5px] font-semibold">{r.reviewer_name}</p>
-                    <Stars value={r.rating} />
-                  </div>
-                  <p className="mt-1 text-[12px] leading-relaxed text-brand-ink/60">{r.comment || 'No written feedback.'}</p>
-                  <p className="mt-1 text-[10.5px] text-brand-ink/35">{formatDate(r.created_date)} · {r.job_title}</p>
-                </div>
-              ))}
+              <ReviewList reviews={reviews} currentUserId={user?.id} canReport={isSelf} showJob onReported={load} />
             </div>
           </section>
         </div>

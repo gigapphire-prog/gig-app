@@ -31,6 +31,9 @@
     "against_id": {
       "type": "string"
     },
+    "against_name": {
+      "type": "string"
+    },
     "complaint_type": {
       "type": "string",
       "enum": [
@@ -85,10 +88,35 @@
       ],
       "default": "open"
     },
+    "decision": {
+      "type": "string",
+      "enum": [
+        "none",
+        "refund_customer",
+        "release_worker",
+        "warning_issued",
+        "no_action"
+      ],
+      "enumColors": [
+        "gray",
+        "green",
+        "green",
+        "orange",
+        "gray"
+      ],
+      "default": "none"
+    },
     "resolution_notes": {
       "type": "string"
     },
     "resolved_by": {
+      "type": "string"
+    },
+    "closed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "refund_id": {
       "type": "string"
     },
     "reliability_recorded": {

@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Menu, X, LayoutDashboard, PlusSquare, Search, ClipboardList, Wallet, MessageSquare,
   User, Briefcase, CalendarCheck, FileCheck2, CalendarDays, BadgeCheck, Users, ShieldCheck,
-  CreditCard, AlertTriangle, Tags, Settings, LogOut, Bell, MapPin, Activity, Crown,
+  CreditCard, AlertTriangle, Tags, Settings, LogOut, Bell, MapPin, Activity, Crown, Star,
 } from 'lucide-react';
 import Logo from './Logo';
 import TrialBanner from '@/components/subscription/TrialBanner';
@@ -35,6 +35,7 @@ const WORKER = [
   { label: 'Earnings', to: '/earnings', icon: Wallet },
   { label: 'Verification', to: '/verification', icon: ShieldCheck },
   { label: 'Reliability', to: '/reliability', icon: Activity },
+  { label: 'Report a Problem', to: '/report', icon: AlertTriangle },
   { label: 'Agreements', to: '/agreements', icon: FileCheck2 },
   { label: 'Messages', to: '/messages', icon: MessageSquare },
   { label: 'Worker Profile', to: '/worker-profile', icon: Briefcase },
@@ -50,6 +51,7 @@ const ADMIN = [
   { label: 'Jobs', to: '/admin/jobs', icon: ClipboardList },
   { label: 'Payments', to: '/admin/payments', icon: CreditCard },
   { label: 'Disputes', to: '/admin/disputes', icon: AlertTriangle },
+  { label: 'Reviews & Reports', to: '/admin/reviews', icon: Star },
   { label: 'States & Compliance', to: '/admin/states', icon: MapPin },
   { label: 'Compliance Monitor', to: '/admin/compliance', icon: Activity },
   { label: 'Trades & Areas', to: '/admin/trades', icon: Tags },

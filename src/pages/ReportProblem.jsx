@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/AuthContext';
 import PageHead from '@/components/gig/PageHead';
 import StatusBadge from '@/components/gig/StatusBadge';
 import PrivateFiles from '@/components/gig/PrivateFiles';
+import DisputeThread from '@/components/dispute/DisputeThread';
 import { formatDate } from '@/lib/gig';
 
 const arr = (x) => (Array.isArray(x) ? x : (x?.items || []));
@@ -29,12 +30,13 @@ export default function ReportProblem() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [openCase, setOpenCase] = useState('');
 
   const load = async () => {
     const [mine, assigned, disputes] = await Promise.all([
       base44.entities.Job.filter({ customer_id: user.id }, { sort: '-created_date', limit: 50 }).catch(() => []),
       base44.entities.Job.filter({ assigned_worker_id: user.id }, { sort: '-created_date', limit: 50 }).catch(() => []),
-      base44.entities.Dispute.filter({ raised_by_id: user.id }, { sort: '-created_date', limit: 50 }).catch(() => []),
+      base44.entities.Dispute.filter({ $or: [{ raised_by_id: user.id }, { against_id: user.id }] }, { sort: '-created_date', limit: 50 }).catch(() => []),
     ]);
     const all = [...arr(mine), ...arr(assigned)];
     const unique = Array.from(new Map(all.map((j) => [j.id, j])).values());
@@ -164,7 +166,7 @@ export default function ReportProblem() {
         </section>
 
         <section className="rounded-xl border border-black/10 bg-white p-5">
-          <p className="font-display text-[15px] font-extrabold">Your reports</p>
+          <p className="font-display text-[15px] font-extrabold">Your reports and cases</p>
           <div className="mt-3 space-y-2">
             {reports.length === 0 && <p className="text-[12px] text-brand-ink/45">You have not reported anything yet.</p>}
             {reports.map((r) => (
@@ -177,6 +179,15 @@ export default function ReportProblem() {
                 <p className="text-[10.5px] text-brand-ink/40">{r.job_title || 'Job'} · {formatDate(r.created_date)}</p>
                 {r.resolution_notes && <p className="mt-1 rounded bg-brand-mist/60 px-2 py-1 text-[10.5px] text-brand-ink/60">Resolution: {r.resolution_notes}</p>}
                 {Array.isArray(r.photos) && r.photos.length > 0 && <div className="mt-2"><PrivateFiles uris={r.photos} /></div>}
+                {r.refund_id && <p className="mt-1 text-[10.5px] font-semibold text-brand-orange">A refund for this case was requested and is reviewed by GIG.</p>}
+                <button onClick={() => setOpenCase(openCase === r.id ? '' : r.id)} className="mt-2 text-[10.5px] font-semibold text-brand-orange">
+                  {openCase === r.id ? 'Hide conversation' : 'Case conversation and updates'}
+                </button>
+                {openCase === r.id && (
+                  <div className="mt-2">
+                    <DisputeThread disputeId={r.id} closed={r.status === 'closed'} onPosted={load} />
+                  </div>
+                )}
               </div>
             ))}
           </div>

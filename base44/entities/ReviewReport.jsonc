@@ -1,0 +1,127 @@
+{
+  "name": "ReviewReport",
+  "type": "object",
+  "properties": {
+    "review_id": {
+      "type": "string"
+    },
+    "job_id": {
+      "type": "string"
+    },
+    "job_title": {
+      "type": "string"
+    },
+    "review_author_name": {
+      "type": "string"
+    },
+    "review_rating": {
+      "type": "number"
+    },
+    "review_comment": {
+      "type": "string"
+    },
+    "reported_by_id": {
+      "type": "string"
+    },
+    "reported_by_name": {
+      "type": "string"
+    },
+    "reported_by_role": {
+      "type": "string",
+      "enum": [
+        "customer",
+        "worker",
+        "admin"
+      ],
+      "enumColors": [
+        "blue",
+        "orange",
+        "gray"
+      ]
+    },
+    "reason": {
+      "type": "string",
+      "enum": [
+        "harassment",
+        "fake_review",
+        "discrimination",
+        "personal_information",
+        "profanity",
+        "conflict_of_interest",
+        "other"
+      ],
+      "enumColors": [
+        "red",
+        "orange",
+        "red",
+        "yellow",
+        "purple",
+        "blue",
+        "gray"
+      ],
+      "default": "other"
+    },
+    "details": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "upheld",
+        "dismissed"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "gray"
+      ],
+      "default": "open"
+    },
+    "resolution_notes": {
+      "type": "string"
+    },
+    "reviewed_by": {
+      "type": "string"
+    },
+    "reviewed_date": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "review_id",
+    "reported_by_id",
+    "reason"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.reported_by_id": "{{user.id}}"
+        },
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
