@@ -1,0 +1,385 @@
+{
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "block_worker_self_approval",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "route_write": {
+          "switch": [
+            {
+              "when": "${ .trigger.data.service_role == true }",
+              "then": "allow_server_write",
+              "x-base44": {
+                "title": "Trusted server write"
+              }
+            },
+            {
+              "when": "${ (.trigger.app_user.role // \"\") == \"admin\" }",
+              "then": "allow_admin_write",
+              "x-base44": {
+                "title": "Administrator write"
+              }
+            },
+            {
+              "when": "${ .trigger.data.entity_name == \"WorkerProfile\" }",
+              "then": "profile_switch",
+              "x-base44": {
+                "title": "Worker profile change"
+              }
+            },
+            {
+              "when": "${ true }",
+              "then": "credential_switch"
+            }
+          ],
+          "x-base44": {
+            "title": "Who is writing",
+            "description": "Server and admin writes pass"
+          }
+        }
+      },
+      {
+        "allow_server_write": {
+          "call": "calculate_field",
+          "with": {
+            "field": "response",
+            "value": {
+              "allow": true
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Allow server write"
+          }
+        }
+      },
+      {
+        "allow_admin_write": {
+          "call": "calculate_field",
+          "with": {
+            "field": "response",
+            "value": {
+              "allow": true
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Allow administrator write"
+          }
+        }
+      },
+      {
+        "profile_switch": {
+          "switch": [
+            {
+              "when": "${ (.trigger.data.existing // null) == null }",
+              "then": "new_profile_switch",
+              "x-base44": {
+                "title": "New worker profile"
+              }
+            },
+            {
+              "when": "${ ((.trigger.data.changed_fields // []) | contains(\"verification_status\")) and (.trigger.data.proposed.verification_status // \"pending\") != \"pending\" }",
+              "then": "reject_write",
+              "x-base44": {
+                "title": "Self-approving verification"
+              }
+            },
+            {
+              "when": "${ (.trigger.data.changed_fields // []) | contains(\"subscription_status\") }",
+              "then": "reject_write",
+              "x-base44": {
+                "title": "Protect membership status"
+              }
+            },
+            {
+              "when": "${ (.trigger.data.changed_fields // []) | contains(\"account_status\") }",
+              "then": "reject_write",
+              "x-base44": {
+                "title": "Protect account status"
+              }
+            },
+            {
+              "when": "${ (.trigger.data.changed_fields // []) | contains(\"suspended_reason\") }",
+              "then": "reject_write",
+              "x-base44": {
+                "title": "Protect suspension reason"
+              }
+            },
+            {
+              "when": "${ (.trigger.data.changed_fields // []) | contains(\"reliability_score\") }",
+              "then": "reject_write",
+              "x-base44": {
+                "title": "Protect reliability score"
+              }
+            },
+            {
+              "when": "${ (.trigger.data.changed_fields // []) | contains(\"rating\") }",
+              "then": "reject_write",
+              "x-base44": {
+                "title": "Protect rating"
+              }
+            },
+            {
+              "when": "${ (.trigger.data.changed_fields // []) | contains(\"review_count\") }",
+              "then": "reject_write",
+              "x-base44": {
+                "title": "Protect review count"
+              }
+            },
+            {
+              "when": "${ (.trigger.data.changed_fields // []) | contains(\"completed_jobs\") }",
+              "then": "reject_write",
+              "x-base44": {
+                "title": "Protect completed jobs"
+              }
+            },
+            {
+              "when": "${ (.trigger.data.changed_fields // []) | contains(\"jobs_accepted\") }",
+              "then": "reject_write",
+              "x-base44": {
+                "title": "Protect accepted jobs"
+              }
+            },
+            {
+              "when": "${ (.trigger.data.changed_fields // []) | contains(\"last_minute_cancellations\") }",
+              "then": "reject_write",
+              "x-base44": {
+                "title": "Protect cancellation count"
+              }
+            },
+            {
+              "when": "${ (.trigger.data.changed_fields // []) | contains(\"no_shows\") }",
+              "then": "reject_write",
+              "x-base44": {
+                "title": "Protect no-show count"
+              }
+            },
+            {
+              "when": "${ (.trigger.data.changed_fields // []) | contains(\"late_arrivals\") }",
+              "then": "reject_write",
+              "x-base44": {
+                "title": "Protect late arrival count"
+              }
+            },
+            {
+              "when": "${ (.trigger.data.changed_fields // []) | contains(\"complaints_count\") }",
+              "then": "reject_write",
+              "x-base44": {
+                "title": "Protect complaints count"
+              }
+            },
+            {
+              "when": "${ (.trigger.data.changed_fields // []) | contains(\"warnings_count\") }",
+              "then": "reject_write",
+              "x-base44": {
+                "title": "Protect warnings count"
+              }
+            },
+            {
+              "when": "${ (.trigger.data.changed_fields // []) | contains(\"violations_count\") }",
+              "then": "reject_write",
+              "x-base44": {
+                "title": "Protect violations count"
+              }
+            },
+            {
+              "when": "${ (.trigger.data.changed_fields // []) | contains(\"reliability_updated_at\") }",
+              "then": "reject_write",
+              "x-base44": {
+                "title": "Protect reliability timestamp"
+              }
+            },
+            {
+              "when": "${ (.trigger.data.changed_fields // []) | contains(\"booking_restricted_until\") }",
+              "then": "reject_write",
+              "x-base44": {
+                "title": "Protect booking restriction"
+              }
+            },
+            {
+              "when": "${ (.trigger.data.changed_fields // []) | contains(\"restriction_reason\") }",
+              "then": "reject_write",
+              "x-base44": {
+                "title": "Protect restriction reason"
+              }
+            },
+            {
+              "when": "${ (.trigger.data.changed_fields // []) | contains(\"stripe_account_id\") }",
+              "then": "reject_write",
+              "x-base44": {
+                "title": "Protect payout account"
+              }
+            },
+            {
+              "when": "${ (.trigger.data.changed_fields // []) | contains(\"stripe_onboarded\") }",
+              "then": "reject_write",
+              "x-base44": {
+                "title": "Protect payout onboarding"
+              }
+            },
+            {
+              "when": "${ true }",
+              "then": "allow_write"
+            }
+          ],
+          "x-base44": {
+            "title": "Check worker profile fields",
+            "description": "Verification, membership and reliability stay admin-only"
+          }
+        }
+      },
+      {
+        "new_profile_switch": {
+          "switch": [
+            {
+              "when": "${ (.trigger.data.proposed.verification_status // \"not_submitted\") == \"approved\" }",
+              "then": "reject_write",
+              "x-base44": {
+                "title": "New profile claiming approval"
+              }
+            },
+            {
+              "when": "${ (.trigger.data.proposed.subscription_status // \"none\") == \"active\" }",
+              "then": "reject_write",
+              "x-base44": {
+                "title": "New profile claiming membership"
+              }
+            },
+            {
+              "when": "${ true }",
+              "then": "allow_write"
+            }
+          ],
+          "x-base44": {
+            "title": "Check new profile",
+            "description": "No self-approval at signup"
+          }
+        }
+      },
+      {
+        "credential_switch": {
+          "switch": [
+            {
+              "when": "${ (.trigger.data.existing // null) == null }",
+              "then": "new_credential_switch",
+              "x-base44": {
+                "title": "New credential document"
+              }
+            },
+            {
+              "when": "${ ((.trigger.data.changed_fields // []) | contains(\"status\")) and (.trigger.data.proposed.status // \"pending\") != \"pending\" }",
+              "then": "reject_write",
+              "x-base44": {
+                "title": "Changing a review decision"
+              }
+            },
+            {
+              "when": "${ (.trigger.data.changed_fields // []) | contains(\"review_notes\") }",
+              "then": "reject_write",
+              "x-base44": {
+                "title": "Protect review notes"
+              }
+            },
+            {
+              "when": "${ (.trigger.data.changed_fields // []) | contains(\"reviewed_by\") }",
+              "then": "reject_write",
+              "x-base44": {
+                "title": "Protect reviewer"
+              }
+            },
+            {
+              "when": "${ (.trigger.data.changed_fields // []) | contains(\"reviewed_date\") }",
+              "then": "reject_write",
+              "x-base44": {
+                "title": "Protect review date"
+              }
+            },
+            {
+              "when": "${ true }",
+              "then": "allow_write"
+            }
+          ],
+          "x-base44": {
+            "title": "Check credential review fields",
+            "description": "Approval decisions stay admin-only"
+          }
+        }
+      },
+      {
+        "new_credential_switch": {
+          "switch": [
+            {
+              "when": "${ (.trigger.data.proposed.status // \"pending\") == \"approved\" }",
+              "then": "reject_write",
+              "x-base44": {
+                "title": "New credential claiming approval"
+              }
+            },
+            {
+              "when": "${ (.trigger.data.proposed.reviewed_by // \"\") != \"\" }",
+              "then": "reject_write",
+              "x-base44": {
+                "title": "New credential naming a reviewer"
+              }
+            },
+            {
+              "when": "${ true }",
+              "then": "allow_write"
+            }
+          ],
+          "x-base44": {
+            "title": "Check new credential",
+            "description": "Documents start as pending"
+          }
+        }
+      },
+      {
+        "reject_write": {
+          "call": "calculate_field",
+          "with": {
+            "field": "response",
+            "value": {
+              "allow": false,
+              "reason": "Only a GIG administrator can approve verification, licenses or membership status. Submit your documents for review instead."
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Stop self-approval",
+            "description": "Rejects the write with a reason"
+          }
+        }
+      },
+      {
+        "allow_write": {
+          "call": "calculate_field",
+          "with": {
+            "field": "response",
+            "value": {
+              "allow": true
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Allow worker edit"
+          }
+        }
+      }
+    ]
+  },
+  "description": "Before a worker profile or credential is written, stop the worker from approving their own verification, license, membership status or reliability record. Administrators and trusted server functions are unaffected.",
+  "name": "Block worker self-approval",
+  "trigger": {
+    "condition": "${ (.trigger.data.entity_name // \"\") | IN(\"WorkerProfile\",\"WorkerCredential\") }",
+    "config": {
+      "trigger_type": "hook",
+      "events": [],
+      "hook_type": "entity_before_write"
+    }
+  }
+}

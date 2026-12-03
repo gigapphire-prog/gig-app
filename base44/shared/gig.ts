@@ -35,6 +35,9 @@ async function resolveEmail(base44, userId, email) {
   }
 }
 
+// Public app address used in outbound email links.
+const APP_URL = 'https://momentum-app-copy-copy-ab7092a9.base44.app';
+
 export async function notify(base44, userId, type, title, body, link, email) {
   if (!userId && !email) return;
   if (userId) {
@@ -51,7 +54,7 @@ export async function notify(base44, userId, type, title, body, link, email) {
     await base44.asServiceRole.integrations.Core.SendEmail({
       to,
       subject: `GIG · ${title}`,
-      body: `${body}\n\n${link ? `Open in GIG: https://gig.app${link}` : ''}\n\nYou are receiving this because you have a GIG account.`,
+      body: `${body}\n\n${link ? `Open in GIG: ${APP_URL}${link}` : ''}\n\nYou are receiving this because you have a GIG account.`,
       category: 'transactional',
     });
   } catch (e) {
