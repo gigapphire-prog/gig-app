@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
-import { notify, getSettings, audit } from '../../shared/gig.ts';
+import { notify, notifyAdmins, getSettings, audit } from '../../shared/gig.ts';
 import { cancellationTerms } from '../../shared/compliance.ts';
 import { cancellationMoney, cancellationTier, recordPenalty } from '../../shared/payments.ts';
 import { recordReliabilityEvent } from '../../shared/reliability.ts';
@@ -218,6 +218,7 @@ export default async function (req) {
         await base44.asServiceRole.entities.Dispute.update(dispute.id, { reliability_recorded: true }).catch(() => {});
       }
       await notify(base44, other, 'dispute_opened', 'Dispute opened', `A dispute was opened on "${job.title}". GIG support will review it.`, `/jobs/${job.id}`);
+      await notifyAdmins(base44, 'admin_dispute_opened', 'Dispute opened', `${user.email} opened a dispute on "${job.title}".`, '/admin/disputes');
       return Response.json({ ok: true, dispute, job: updated });
     }
 

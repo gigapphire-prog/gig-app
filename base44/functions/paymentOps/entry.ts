@@ -1,6 +1,6 @@
 // Deposits, refunds, penalties and worker payouts. Money only moves through the payment provider.
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
-import { notify, getSettings, audit } from '../../shared/gig.ts';
+import { notify, notifyAdmins, getSettings, audit } from '../../shared/gig.ts';
 import { getStateProfile } from '../../shared/compliance.ts';
 import {
   cancellationMoney,
@@ -216,6 +216,7 @@ export default async function (req) {
         admin_approved: false,
       });
       await audit(base44, user, 'request_refund', 'Payment', payment.id, `amount=${amount}; reason=${body.reason || ''}`);
+      await notifyAdmins(base44, 'admin_refund_request', 'Refund requested', `${user.email} requested a $${amount.toFixed(2)} refund${payment.job_title ? ` on "${payment.job_title}"` : ''}.`, '/admin/payments');
       return Response.json({ ok: true, refund });
     }
 
@@ -367,6 +368,7 @@ export default async function (req) {
         note: body.note || 'Payout requested by worker',
       });
       await audit(base44, user, 'request_payout', 'Payout', payout.id, `amount=${amount}`);
+      await notifyAdmins(base44, 'admin_payout_request', 'Payout requested', `${worker.full_name || user.email} requested a $${amount.toFixed(2)} payout.`, '/admin/payments');
       return Response.json({ ok: true, payout, available });
     }
 

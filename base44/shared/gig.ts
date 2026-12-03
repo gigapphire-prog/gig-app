@@ -62,6 +62,19 @@ export async function notify(base44, userId, type, title, body, link, email) {
   }
 }
 
+// Alert every administrator about work that needs a decision.
+export async function notifyAdmins(base44, type, title, body, link) {
+  try {
+    const rows = await base44.asServiceRole.entities.User.list();
+    const users = Array.isArray(rows) ? rows : (rows?.items || []);
+    for (const admin of users.filter((u) => u.role === 'admin')) {
+      await notify(base44, admin.id, type, title, body, link, admin.email);
+    }
+  } catch (e) {
+    // alerts must never break the workflow
+  }
+}
+
 export async function audit(base44, user, action, targetType, targetId, details) {
   try {
     await base44.asServiceRole.entities.AdminAuditLog.create({
