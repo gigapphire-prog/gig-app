@@ -288,6 +288,16 @@ export default async function (req) {
           : `${booking.worker_name || 'Your worker'} accepted your ${booking.service_category} booking for ${fmt(booking.scheduled_start)}. Complete payment to confirm it.`,
         '/book',
         booking.customer_email,
+        paid ? {
+          name: 'BookingConfirmed',
+          variables: {
+            first_name: String(booking.customer_name || '').split(' ')[0] || 'there',
+            job_title: booking.job_title || booking.service_category,
+            worker_name: booking.worker_name || 'Your worker',
+            when: fmt(booking.scheduled_start),
+            address: [booking.address, booking.city, booking.state].filter(Boolean).join(', '),
+          },
+        } : undefined,
       );
       return Response.json({ ok: true, booking: updated });
     }

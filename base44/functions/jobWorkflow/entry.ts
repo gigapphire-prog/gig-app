@@ -32,8 +32,24 @@ export default async function (req) {
       await base44.asServiceRole.entities.Booking.update(booking.id, { status, ...extra }).catch(() => {});
     };
 
+    if (action === 'submit_permit') {
+      if (!isCustomer && !isAdmin) return Response.json({ error: 'Only the customer can submit permit details' }, { status: 403 });
+      if (!job.permit_required) return Response.json({ error: 'This job does not need a permit' }, { status: 400 });
+      const updated = await base44.asServiceRole.entities.Job.update(job.id, {
+        permit_status: 'submitted',
+        permit_number: String(body.permit_number || job.permit_number || ''),
+        permit_authority: String(body.permit_authority || job.permit_authority || ''),
+        permit_notes: String(body.permit_notes || job.permit_notes || ''),
+      });
+      await notifyAdmins(base44, 'admin_permit_submitted', 'Permit submitted', `${user.email} submitted permit details for "${job.title}".`, '/admin/jobs');
+      return Response.json({ ok: true, job: updated });
+    }
+
     if (action === 'start_trip') {
       if (!isWorker && !isAdmin) return Response.json({ error: 'Only the assigned worker can update this' }, { status: 403 });
+      if (!isAdmin && job.permit_required && job.permit_status !== 'verified') {
+        return Response.json({ error: 'This job needs a verified permit before work can start. GIG is reviewing it.' }, { status: 409 });
+      }
       const updated = await base44.asServiceRole.entities.Job.update(job.id, { status: 'on_the_way' });
       await syncBooking('on_the_way');
       await notify(base44, job.customer_id, 'on_the_way', 'Worker on the way', `${job.assigned_worker_name || 'Your worker'} is on the way to "${job.title}".`, `/jobs/${job.id}`);
@@ -42,6 +58,9 @@ export default async function (req) {
 
     if (action === 'start') {
       if (!isWorker && !isAdmin) return Response.json({ error: 'Only the assigned worker can update this' }, { status: 403 });
+      if (!isAdmin && job.permit_required && job.permit_status !== 'verified') {
+        return Response.json({ error: 'This job needs a verified permit before work can start. GIG is reviewing it.' }, { status: 409 });
+      }
       const updated = await base44.asServiceRole.entities.Job.update(job.id, { status: 'in_progress' });
       await syncBooking('in_progress');
       await notify(base44, job.customer_id, 'in_progress', 'Work started', `Work has started on "${job.title}".`, `/jobs/${job.id}`);

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, Loader2, XCircle } from 'lucide-react';
+import { Search, Loader2, XCircle, ShieldCheck } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import PageHead from '@/components/gig/PageHead';
 import StatusBadge from '@/components/gig/StatusBadge';
@@ -42,6 +42,25 @@ export default function AdminJobs() {
       await load();
     } catch (e) {
       setError(e.response?.data?.error || e.message);
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const verifyPermit = async (job) => {
+    setBusy(job.id);
+    setError('');
+    setMessage('');
+    try {
+      await base44.entities.Job.update(job.id, {
+        permit_status: 'verified',
+        permit_verified_by: 'admin',
+        permit_verified_at: new Date().toISOString(),
+      });
+      setMessage(`Permit verified for "${job.title}".`);
+      await load();
+    } catch (e) {
+      setError(e.message);
     } finally {
       setBusy('');
     }
@@ -106,6 +125,7 @@ export default function AdminJobs() {
                     <td className="px-4 py-3">
                       <Link to={`/jobs/${j.id}`} className="font-semibold hover:text-brand-orange">{j.title}</Link>
                       <p className="text-[10.5px] text-brand-ink/40">{j.trade} · {j.city} {j.zip}</p>
+                      {j.permit_required && <p className="text-[10.5px] font-semibold text-brand-orange">Permit {j.permit_status}{j.permit_number ? ` · ${j.permit_number}` : ''}</p>}
                     </td>
                     <td className="px-4 py-3"><p className="text-brand-ink/70">{j.customer_name || '—'}</p><p className="text-[10.5px] text-brand-ink/40">{j.customer_email}</p></td>
                     <td className="px-4 py-3 text-brand-ink/60">{j.assigned_worker_name || 'Unassigned'}</td>
@@ -113,6 +133,11 @@ export default function AdminJobs() {
                     <td className="px-4 py-3"><p className="font-semibold">{money(j.quoted_amount || j.budget)}</p><StatusBadge status={j.payment_status} /></td>
                     <td className="px-4 py-3"><StatusBadge status={j.status} /></td>
                     <td className="px-4 py-3">
+                      {j.permit_required && j.permit_status !== 'verified' && (
+                        <button onClick={() => verifyPermit(j)} disabled={busy === j.id} className="mb-1.5 inline-flex items-center gap-1 rounded-full border border-brand-orange px-2.5 py-1 text-[10.5px] font-semibold text-brand-orange disabled:opacity-50">
+                          {busy === j.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <ShieldCheck className="h-3 w-3" />} Verify permit
+                        </button>
+                      )}
                       {!['cancelled', 'completed', 'paid'].includes(j.status) && (
                         <button onClick={() => cancel(j)} disabled={busy === j.id} className="inline-flex items-center gap-1 rounded-full border border-red-200 px-2.5 py-1 text-[10.5px] font-semibold text-red-600 disabled:opacity-50">
                           {busy === j.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <XCircle className="h-3 w-3" />} Cancel

@@ -56,6 +56,14 @@ export default async function (req) {
           `Your GIG trial ends on ${new Date(end).toLocaleDateString('en-US')}. After that it renews at $${Number(sub.price || 14.99).toFixed(2)}/month unless you cancel.`,
           '/subscription',
           sub.user_email || sub.worker_email,
+          {
+            name: 'TrialEnding',
+            variables: {
+              first_name: String(sub.user_name || '').split(' ')[0] || 'there',
+              trial_end: new Date(end).toLocaleDateString('en-US'),
+              plan_price: `$${Number(sub.price || 14.99).toFixed(2)}`,
+            },
+          },
         );
       }
     }

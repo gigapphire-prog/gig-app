@@ -72,6 +72,44 @@
       "type": "string",
       "format": "date-time"
     },
+    "permit_required": {
+      "type": "boolean",
+      "default": false
+    },
+    "permit_status": {
+      "type": "string",
+      "enum": [
+        "not_required",
+        "required",
+        "submitted",
+        "verified",
+        "rejected"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "blue",
+        "green",
+        "red"
+      ],
+      "default": "not_required"
+    },
+    "permit_number": {
+      "type": "string"
+    },
+    "permit_authority": {
+      "type": "string"
+    },
+    "permit_notes": {
+      "type": "string"
+    },
+    "permit_verified_by": {
+      "type": "string"
+    },
+    "permit_verified_at": {
+      "type": "string",
+      "format": "date-time"
+    },
     "preferred_date": {
       "type": "string",
       "format": "date"
@@ -295,19 +333,9 @@
       "created_by_id": "{{user.id}}"
     },
     "update": {
-      "$or": [
-        {
-          "created_by_id": "{{user.id}}"
-        },
-        {
-          "data.assigned_worker_id": "{{user.id}}"
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        }
-      ]
+      "user_condition": {
+        "role": "admin"
+      }
     },
     "delete": {
       "user_condition": {

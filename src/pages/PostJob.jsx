@@ -31,6 +31,7 @@ export default function PostJob() {
     title: '', trade: '', description: '', address: '', city: '', state: 'AZ', zip: '',
     schedule_option: 'future', preferred_date: isoForSchedule('future'), preferred_time: '09:00',
     duration_hours: 2, budget: '', urgency: 'scheduled', required_skills: '', instructions: '',
+    permit_required: false, permit_number: '', permit_authority: '',
     booking_mode: workerId ? 'direct' : 'post_job',
   });
 
@@ -129,6 +130,10 @@ export default function PostJob() {
         photos: photos.map((p) => p.file_uri),
         required_skills: form.required_skills ? form.required_skills.split(',').map((s) => s.trim()).filter(Boolean) : [],
         instructions: form.instructions,
+        permit_required: !!form.permit_required,
+        permit_status: form.permit_required ? 'required' : 'not_required',
+        permit_number: form.permit_number || '',
+        permit_authority: form.permit_authority || '',
         booking_mode: form.booking_mode,
         status: 'posted',
         payment_status: 'unpaid',
@@ -310,6 +315,20 @@ export default function PostJob() {
               <div>
                 <label className="text-[12px] font-medium text-brand-ink/60">Additional instructions</label>
                 <textarea rows={3} value={form.instructions} onChange={(e) => update('instructions', e.target.value)} className="mt-1 w-full rounded-lg border border-black/10 p-3 text-[13px] outline-none focus:border-brand-orange" />
+              </div>
+              <div>
+                <label className="text-[12px] font-medium text-brand-ink/60">Does this job need a permit?</label>
+                <div className="mt-1.5 flex gap-2">
+                  <button type="button" onClick={() => update('permit_required', false)} className={form.permit_required ? "rounded-lg border border-black/10 px-3 py-2 text-[11.5px] font-semibold text-brand-ink/60" : "rounded-lg bg-brand-black px-3 py-2 text-[11.5px] font-semibold text-white"}>No permit needed</button>
+                  <button type="button" onClick={() => update('permit_required', true)} className={form.permit_required ? "rounded-lg bg-brand-black px-3 py-2 text-[11.5px] font-semibold text-white" : "rounded-lg border border-black/10 px-3 py-2 text-[11.5px] font-semibold text-brand-ink/60"}>Permit required</button>
+                </div>
+                {form.permit_required && (
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    <input value={form.permit_number} onChange={(e) => update('permit_number', e.target.value)} placeholder="Permit number (if issued)" className="h-11 w-full rounded-lg border border-black/10 px-3 text-[13px] outline-none focus:border-brand-orange" />
+                    <input value={form.permit_authority} onChange={(e) => update('permit_authority', e.target.value)} placeholder="Issuing city or county" className="h-11 w-full rounded-lg border border-black/10 px-3 text-[13px] outline-none focus:border-brand-orange" />
+                  </div>
+                )}
+                <p className="mt-2 text-[11px] text-brand-ink/40">A job that needs a permit cannot be booked or started until GIG verifies it.</p>
               </div>
               <div>
                 <label className="text-[12px] font-medium text-brand-ink/60">Photos (optional)</label>

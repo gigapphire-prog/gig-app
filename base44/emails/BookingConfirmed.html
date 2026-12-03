@@ -1,0 +1,52 @@
+<mjml>
+  <mj-head>
+    <mj-title>Your {{job_title}} booking is confirmed</mj-title>
+    <mj-preview>{{worker_name}} is confirmed for {{when}}</mj-preview>
+    <mj-attributes>
+      <mj-all font-family="Inter, Helvetica, Arial, sans-serif" />
+      <mj-section background-color="#ffffff" padding="0 36px" />
+      <mj-text color="#000000" font-size="15px" line-height="1.6" padding="0" />
+      <mj-button background-color="#000000" color="#ffffff" border-radius="4px" font-weight="700" inner-padding="14px 28px" align="left" />
+      <mj-class name="h" font-family="Archivo, Arial, sans-serif" font-weight="800" letter-spacing="-0.5px" />
+      <mj-class name="muted" color="#6b7280" font-size="13px" />
+    </mj-attributes>
+  </mj-head>
+  <mj-body background-color="#f6f7f9">
+    <mj-section background-color="#111111" padding="20px 36px">
+      <mj-column>
+        <mj-text padding="0" color="#ffffff" font-size="18px" font-weight="700">
+          <img src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/69569f9b15e1c4a0e89088da/bb304224a_logo.png" alt="GIG" height="28" style="vertical-align:middle;margin-right:10px;" />GIG
+        </mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="40px 36px 8px">
+      <mj-column>
+        <mj-text mj-class="h" font-size="32px" line-height="1.15">You're booked, {{first_name}}!</mj-text>
+        <mj-text mj-class="muted" padding="12px 0 0">{{worker_name}} is confirmed for {{when}}. Here is everything you need.</mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="20px 36px 8px">
+      <mj-column background-color="#ffffff" border="1px solid #e5e7eb" border-radius="4px" padding="24px 24px">
+        <mj-text font-size="11px" font-weight="700" letter-spacing="1.5px" color="#6b7280" padding="0 0 14px">BOOKING DETAILS</mj-text>
+        <mj-text padding="0 0 10px"><strong>Service</strong><br /><span style="color:#6b7280">{{job_title}}</span></mj-text>
+        <mj-text padding="0 0 10px"><strong>Worker</strong><br /><span style="color:#6b7280">{{worker_name}}</span></mj-text>
+        <mj-text padding="0 0 10px"><strong>When</strong><br /><span style="color:#6b7280">{{when}}</span></mj-text>
+        <mj-text padding="0"><strong>Where</strong><br /><span style="color:#6b7280">{{address}}</span></mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="24px 36px 8px">
+      <mj-column>
+        <mj-button href="{{action_url}}">View booking</mj-button>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="16px 36px 40px">
+      <mj-column>
+        <mj-text mj-class="muted" font-size="12px" line-height="1.6">You are receiving this because you booked a service on GIG. Cancellation terms for this booking are shown in the app.</mj-text>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>

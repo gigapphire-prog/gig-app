@@ -5,6 +5,7 @@ import {
   Truck, PlayCircle, Flag, CreditCard, XCircle, Upload, AlertTriangle,
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import PermitPanel from '@/components/gig/PermitPanel';
 import { useAuth } from '@/lib/AuthContext';
 import StatusBadge from '@/components/gig/StatusBadge';
 import Stars from '@/components/gig/Stars';
@@ -295,6 +296,8 @@ export default function JobDetail() {
             <button onClick={() => setCancelOpen((v) => !v)} className="rounded-full border border-red-200 px-4 py-2.5 text-[12px] font-semibold text-red-600">Admin cancel</button>
           )}
         </div>
+
+        <PermitPanel job={job} isCustomer={isCustomer} onDone={load} />
 
         {applyOpen && (
           <div className="mt-4 rounded-xl border border-black/10 bg-brand-mist/50 p-4">

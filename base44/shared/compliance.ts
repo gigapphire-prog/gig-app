@@ -373,6 +373,13 @@ export async function gateJobForWorker(base44, job, worker) {
   if (!compliance.allowed) {
     return { ok: false, error: compliance.reason, compliance };
   }
+  if (job.permit_required && job.permit_status !== 'verified') {
+    return {
+      ok: false,
+      error: `This job needs a ${job.permit_authority || 'local'} permit confirmed before any worker can take it. GIG has not verified the permit yet.`,
+      compliance,
+    };
+  }
   if (!workerCoversState(worker, compliance.state_abbr)) {
     return {
       ok: false,

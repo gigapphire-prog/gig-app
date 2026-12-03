@@ -38,7 +38,16 @@ async function grantJobPayment(base44, payment, purchase) {
       payment_status: 'paid',
       customer_approved: true,
     });
-    await notify(base44, job.customer_id, 'payment_processed', 'Payment confirmed', `Your payment for "${job.title}" was confirmed.`, `/jobs/${job.id}`);
+    await notify(base44, job.customer_id, 'payment_processed', 'Payment confirmed', `Your payment for "${job.title}" was confirmed.`, `/jobs/${job.id}`, job.customer_email, {
+      name: 'PaymentReceipt',
+      variables: {
+        first_name: String(job.customer_name || '').split(' ')[0] || 'there',
+        job_title: job.title,
+        amount: `$${Number(job.quoted_amount || 0).toFixed(2)}`,
+        paid_on: new Date().toLocaleDateString('en-US'),
+        reference: String(job.id || '').slice(-8).toUpperCase(),
+      },
+    });
     await notify(base44, job.assigned_worker_id, 'payment_processed', 'Job paid', `"${job.title}" was paid. Your earnings are recorded on the job.`, `/earnings`);
   }
   return 'granted';
