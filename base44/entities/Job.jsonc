@@ -20,6 +20,9 @@
     "trade": {
       "type": "string"
     },
+    "auto_service": {
+      "type": "string"
+    },
     "description": {
       "type": "string"
     },

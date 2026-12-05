@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Menu, X, LayoutDashboard, PlusSquare, Search, ClipboardList, Wallet, MessageSquare,
   User, Briefcase, CalendarCheck, FileCheck2, CalendarDays, BadgeCheck, Users, ShieldCheck,
-  CreditCard, AlertTriangle, Tags, Settings, LogOut, Bell, MapPin, Activity, Crown, Star,
+  CreditCard, AlertTriangle, Tags, Settings, LogOut, Bell, MapPin, Activity, Crown, Star, Car,
 } from 'lucide-react';
 import Logo from './Logo';
 import TrialBanner from '@/components/subscription/TrialBanner';
@@ -34,6 +34,7 @@ const WORKER = [
   { label: 'My Calendar', to: '/schedule', icon: CalendarCheck },
   { label: 'Earnings', to: '/earnings', icon: Wallet },
   { label: 'Verification', to: '/verification', icon: ShieldCheck },
+  { label: 'Automotive Licensing', to: '/automotive-compliance', icon: Car },
   { label: 'Reliability', to: '/reliability', icon: Activity },
   { label: 'Report a Problem', to: '/report', icon: AlertTriangle },
   { label: 'Agreements', to: '/agreements', icon: FileCheck2 },
@@ -55,6 +56,7 @@ const ADMIN = [
   { label: 'States & Compliance', to: '/admin/states', icon: MapPin },
   { label: 'Compliance Monitor', to: '/admin/compliance', icon: Activity },
   { label: 'Trades & Areas', to: '/admin/trades', icon: Tags },
+  { label: 'Auto Licensing Rules', to: '/admin/auto-rules', icon: Car },
   { label: 'Agreements', to: '/admin/agreements', icon: FileCheck2 },
   { label: 'Subscriptions', to: '/admin/subscriptions', icon: CreditCard },
   { label: 'Settings', to: '/admin/settings', icon: Settings },

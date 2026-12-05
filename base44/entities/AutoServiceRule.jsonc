@@ -1,0 +1,143 @@
+{
+  "name": "AutoServiceRule",
+  "type": "object",
+  "properties": {
+    "country": {
+      "type": "string",
+      "default": "US"
+    },
+    "state_abbr": {
+      "type": "string"
+    },
+    "state_name": {
+      "type": "string"
+    },
+    "county": {
+      "type": "string"
+    },
+    "city": {
+      "type": "string"
+    },
+    "service": {
+      "type": "string",
+      "default": "all"
+    },
+    "requirement_type": {
+      "type": "string",
+      "enum": [
+        "business_license",
+        "facility_registration",
+        "individual_license",
+        "certification",
+        "local_permit",
+        "insurance",
+        "mobile_requirement",
+        "other"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "orange",
+        "green",
+        "yellow",
+        "blue",
+        "pink",
+        "gray"
+      ]
+    },
+    "credential_name": {
+      "type": "string"
+    },
+    "requirement_reason": {
+      "type": "string"
+    },
+    "issuing_agency": {
+      "type": "string"
+    },
+    "application_url": {
+      "type": "string"
+    },
+    "verification_url": {
+      "type": "string"
+    },
+    "required_documents": {
+      "type": "string"
+    },
+    "expiration_required": {
+      "type": "boolean",
+      "default": false
+    },
+    "applies_to_modes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "verification_status": {
+      "type": "string",
+      "enum": [
+        "unverified",
+        "pending_legal_review",
+        "verified",
+        "rejected"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "green",
+        "red"
+      ],
+      "default": "pending_legal_review"
+    },
+    "official_source": {
+      "type": "string"
+    },
+    "effective_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "last_verified_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "next_review_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "pending_changes": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "verified_by": {
+      "type": "string"
+    },
+    "active": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "requirement_type",
+    "credential_name"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

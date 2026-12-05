@@ -280,6 +280,15 @@ export default function WorkerProfileEdit() {
               </button>
             ))}
           </div>
+          {form.trades.includes('Automotive') && (
+            <div className="mt-3 rounded-lg border border-brand-orange/40 bg-orange-50/50 p-3">
+              <p className="text-[12px] font-semibold">Operating regions & automotive licensing</p>
+              <p className="mt-1 text-[11.5px] leading-relaxed text-brand-ink/60">Automotive work is licensed per city, county and service. Add every region you work in and the services you perform so GIG can work out your exact requirements.</p>
+              <Link to="/automotive-compliance" className="mt-2 inline-flex h-8 items-center gap-1 rounded-lg bg-brand-black px-3 text-[11.5px] font-semibold text-white">
+                Set up operating regions <ArrowRight className="h-3 w-3" />
+              </Link>
+            </div>
+          )}
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <label className="text-[12px] font-medium text-brand-ink/60">Skills (comma separated)</label>

@@ -16,6 +16,7 @@ import ReviewDialog from '@/components/gig/ReviewDialog';
 import ReviewList from '@/components/gig/ReviewList';
 import CustomerPolicyPanel from '@/components/gig/CustomerPolicyPanel';
 import { money, formatDate, formatTime } from '@/lib/gig';
+import { serviceLabel } from '@/lib/automotive';
 
 const TIMELINE = ['posted', 'applications_received', 'booking_confirmed', 'on_the_way', 'in_progress', 'awaiting_approval', 'completed', 'paid'];
 
@@ -238,7 +239,7 @@ export default function JobDetail() {
                 <h1 className="font-display text-xl font-extrabold">{job.title}</h1>
                 <StatusBadge status={job.status} />
               </div>
-              <p className="mt-1 text-[12px] text-brand-ink/50">{job.trade} · Job #{job.id.slice(-6).toUpperCase()}</p>
+              <p className="mt-1 text-[12px] text-brand-ink/50">{job.trade}{job.auto_service ? ` · ${serviceLabel(job.auto_service)}` : ''} · Job #{job.id.slice(-6).toUpperCase()}</p>
               <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11.5px] text-brand-ink/55">
                 <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {[job.city, job.state].filter(Boolean).join(', ')}, {job.zip}</span>
                 <span className="inline-flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" /> {formatDate(job.preferred_date)}</span>

@@ -59,6 +59,8 @@ import AdminAgreements from '@/pages/admin/AdminAgreements';
 import AdminSubscriptions from '@/pages/admin/AdminSubscriptions';
 import AdminReliability from '@/pages/admin/AdminReliability';
 import AdminReviews from '@/pages/admin/AdminReviews';
+import AdminAutoRules from '@/pages/admin/AdminAutoRules';
+import AutomotiveCompliance from '@/pages/AutomotiveCompliance';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -121,6 +123,7 @@ const AuthenticatedApp = () => {
         <Route path="/availability" element={<ProtectedRoute requireType="worker"><Availability /></ProtectedRoute>} />
         <Route path="/schedule" element={<ProtectedRoute requireType="worker"><WorkerSchedule /></ProtectedRoute>} />
         <Route path="/reliability" element={<ProtectedRoute requireType="worker"><Reliability /></ProtectedRoute>} />
+        <Route path="/automotive-compliance" element={<ProtectedRoute requireType="worker"><AutomotiveCompliance /></ProtectedRoute>} />
         <Route path="/earnings" element={<ProtectedRoute requireType="worker"><Earnings /></ProtectedRoute>} />
 
         <Route path="/admin" element={<ProtectedRoute requireAdmin><AdminDashboard /></ProtectedRoute>} />
@@ -137,6 +140,7 @@ const AuthenticatedApp = () => {
         <Route path="/admin/subscriptions" element={<ProtectedRoute requireAdmin><AdminSubscriptions /></ProtectedRoute>} />
         <Route path="/admin/reliability" element={<ProtectedRoute requireAdmin><AdminReliability /></ProtectedRoute>} />
         <Route path="/admin/reviews" element={<ProtectedRoute requireAdmin><AdminReviews /></ProtectedRoute>} />
+        <Route path="/admin/auto-rules" element={<ProtectedRoute requireAdmin><AdminAutoRules /></ProtectedRoute>} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>

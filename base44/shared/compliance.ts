@@ -1,4 +1,5 @@
 // Shared nationwide compliance helpers for GIG marketplace functions.
+import { autoJobGate, automotiveSnapshot } from './automotive.ts';
 
 export const US_STATES = [
   { abbr: 'AL', name: 'Alabama' },
@@ -395,6 +396,24 @@ export async function gateJobForWorker(base44, job, worker) {
       compliance,
     };
   }
+  const automotive = await autoJobGate(base44, job, worker);
+  if (!automotive.ok) {
+    return {
+      ok: false,
+      error: automotive.error,
+      compliance: { ...compliance, automotive: automotive.evaluation || null },
+    };
+  }
+  if (automotive.evaluation) {
+    return {
+      ok: true,
+      compliance: {
+        ...compliance,
+        automotive: automotive.evaluation,
+        snapshot_extra: automotiveSnapshot(automotive.evaluation),
+      },
+    };
+  }
   return { ok: true, compliance };
 }
 
@@ -411,6 +430,7 @@ export function complianceSnapshot(compliance) {
     p.cancellation ? `cancellation: ${policyLabel(p.cancellation.status)}` : '',
     p.waiver ? `waiver: ${policyLabel(p.waiver.status)}` : '',
     compliance.rule?.local_requirements ? `local: ${compliance.rule.local_requirements}` : '',
+    compliance.snapshot_extra || '',
   ];
   return parts.filter(Boolean).join(' | ').slice(0, 900);
 }

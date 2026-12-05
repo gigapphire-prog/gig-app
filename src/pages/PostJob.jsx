@@ -10,6 +10,7 @@ import CompliancePanel from '@/components/gig/CompliancePanel';
 import CustomerPolicyPanel from '@/components/gig/CustomerPolicyPanel';
 import { AZ_CITIES, SCHEDULE_OPTIONS, isoForSchedule, money, formatTime } from '@/lib/gig';
 import { stateName } from '@/lib/states';
+import { AUTO_SERVICES } from '@/lib/automotive';
 
 export default function PostJob() {
   const { user } = useAuth();
@@ -28,7 +29,7 @@ export default function PostJob() {
   const [checking, setChecking] = useState(false);
   const [accepted, setAccepted] = useState(false);
   const [form, setForm] = useState({
-    title: '', trade: '', description: '', address: '', city: '', state: 'AZ', zip: '',
+    title: '', trade: '', auto_service: '', description: '', address: '', city: '', state: 'AZ', zip: '',
     schedule_option: 'future', preferred_date: isoForSchedule('future'), preferred_time: '09:00',
     duration_hours: 2, budget: '', urgency: 'scheduled', required_skills: '', instructions: '',
     permit_required: false, permit_number: '', permit_authority: '',
@@ -96,6 +97,7 @@ export default function PostJob() {
     e.preventDefault();
     setError('');
     if (!form.trade) { setError('Choose a trade for this job.'); return; }
+    if (form.trade === 'Automotive' && !form.auto_service) { setError('Choose the automotive service being performed so licensing can be checked.'); return; }
     if (!form.state) { setError('Choose the state where the work happens.'); return; }
     if (!compliance?.allowed) { setError(compliance?.reason || 'Check the service location and trade before posting.'); return; }
     if (!form.budget || Number(form.budget) <= 0) { setError('Add a budget for the job.'); return; }
@@ -110,6 +112,7 @@ export default function PostJob() {
         customer_phone: profile?.phone || user.phone || '',
         title: form.title,
         trade: form.trade,
+        auto_service: form.trade === 'Automotive' ? form.auto_service : '',
         description: form.description,
         address: form.address,
         city: form.city,
@@ -227,6 +230,24 @@ export default function PostJob() {
                     </button>
                   ))}
                 </div>
+                {form.trade === 'Automotive' && (
+                  <div className="mt-3 rounded-lg border border-black/10 bg-brand-mist/60 p-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-ink/50">Automotive service</p>
+                    <p className="mt-1 text-[11px] text-brand-ink/55">Licensing is checked per service for this location. Only workers cleared for this exact service can take the job.</p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {AUTO_SERVICES.map((s) => (
+                        <button
+                          key={s.slug}
+                          type="button"
+                          onClick={() => update('auto_service', s.slug)}
+                          className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${form.auto_service === s.slug ? 'border-brand-orange bg-brand-orange text-white' : 'border-black/15 bg-white text-brand-ink/70 hover:border-black/30'}`}
+                        >
+                          {s.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 {trades.find((t) => t.name === form.trade)?.requires_license && (
                   <p className="mt-2 rounded-lg bg-brand-mist px-3 py-2 text-[11px] text-brand-ink/60">
                     This is a regulated trade. Only workers with an approved credential for {form.trade} can be assigned.
