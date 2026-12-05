@@ -20,7 +20,7 @@ export default function BecomeWorker() {
     load();
   }, []);
 
-  const rate = settings?.commission_rate ?? 20;
+  const rate = settings?.general_labor_commission_rate ?? 10;
   const example = 300;
   const commission = Math.round(example * (rate / 100) * 100) / 100;
 

@@ -99,6 +99,7 @@ export function documentBody(doc, settings = {}) {
       : 'No deposit is currently required to hold a booking.';
   return doc.body({
     subscriptionPrice: `$${Number(settings.subscription_price ?? 14.99).toFixed(2)}`,
+    workerSubscriptionPrice: `$${Number(settings.worker_license_price ?? 20).toFixed(2)}`,
     trialDays: Number(settings.trial_days ?? 3),
     windowHours: Number(settings.cancellation_window_hours ?? 24),
     depositText,

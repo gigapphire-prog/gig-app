@@ -2,6 +2,7 @@
 // Provided by the platform. Prices are always resolved server-side, never from the browser.
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.54";
 import { membershipPrice, findOrCreateCustomer, stripeRequest } from "../../shared/stripe.ts";
+import { serviceClassFor, requiresMembership, membershipCheck, commissionRateForClass } from "../../shared/pricing.ts";
 
 const arr = (value) => (Array.isArray(value) ? value : (value?.items || []));
 
@@ -25,7 +26,10 @@ Deno.serve(async (req: Request) => {
       return Response.json({ error: "Checkout is unavailable right now" }, { status: 500 });
     }
 
-    const ownerType = user.account_type === "worker" ? "worker" : "customer";
+    // A mixed account can buy either plan; each one is granted separately.
+    const ownerType = ["worker", "customer"].includes(body.owner_type)
+      ? body.owner_type
+      : (user.account_type === "worker" ? "worker" : "customer");
     if (ownerType === "worker") {
       const worker = arr(await base44.asServiceRole.entities.WorkerProfile.filter({ user_id: user.id }))[0];
       if (!worker) return Response.json({ error: "Create a worker profile first" }, { status: 400 });
@@ -42,6 +46,7 @@ Deno.serve(async (req: Request) => {
 
     const subscriptions = arr(await base44.asServiceRole.entities.Subscription.filter({ user_id: user.id }));
     const alreadyPaid = subscriptions.find((s) => ["active", "promo"].includes(s.status)
+      && (s.owner_type || "customer") === ownerType
       && !s.cancel_at_period_end
       && (!s.current_period_end || new Date(s.current_period_end) > new Date()));
     if (alreadyPaid) return Response.json({ error: "You already have an active membership" }, { status: 409 });
@@ -57,7 +62,7 @@ Deno.serve(async (req: Request) => {
     }
 
     try {
-      const price = await membershipPrice(settings);
+      const price = await membershipPrice(settings, ownerType);
       const customer = await findOrCreateCustomer({ email: user.email, name: user.full_name, userId: user.id });
       const metadata = {
         base44_app_id: Deno.env.get("BASE44_APP_ID") || "",
@@ -66,6 +71,7 @@ Deno.serve(async (req: Request) => {
       };
       // A running free trial keeps its remaining days; Stripe collects the card now and charges at trial end.
       const trial = subscriptions.find((s) => s.status === "trialing"
+        && (s.owner_type || "customer") === ownerType
         && s.trial_ends_at
         && new Date(s.trial_ends_at).getTime() - Date.now() > 48 * 3600 * 1000);
 
@@ -99,7 +105,7 @@ Deno.serve(async (req: Request) => {
         amount: Number(price.unit_amount) / 100,
         status: "pending",
         checkout_id: session.id,
-        description: ownerType === "worker" ? "GIG Worker Monthly membership" : "GIG Customer Monthly membership",
+        description: ownerType === "worker" ? "Worker Licensed Professional membership" : "Customer Licensed Services membership",
       });
 
       return Response.json({ url: session.url, redirectUrl: session.url, checkoutId: session.id });
@@ -126,7 +132,13 @@ Deno.serve(async (req: Request) => {
   if (!amount || amount < 0.5) return Response.json({ error: "This job has no payable amount" }, { status: 400 });
   const settingsRows = await base44.asServiceRole.entities.PlatformSettings.list("-created_date", 1);
   const settings = arr(settingsRows)[0] || {};
-  const rate = Number(job.commission_rate ?? settings.commission_rate ?? 20);
+  // Licensed work is covered by the customer membership; general labor carries GIG's commission.
+  const serviceClass = await serviceClassFor(base44, job.trade);
+  if (requiresMembership(serviceClass)) {
+    const check = await membershipCheck(base44, job.customer_id, "customer", settings);
+    if (!check.allowed) return Response.json({ error: check.message, membership_required: true }, { status: 403 });
+  }
+  const rate = Number(job.commission_rate ?? commissionRateForClass(settings, serviceClass));
   const commission = Number(job.commission_amount ?? Math.round(amount * (rate / 100) * 100) / 100);
   items = [{ name: `GIG job: ${job.title}`, amount: Math.round(amount * 100), quantity: 1 }];
   success_path = `/jobs/${job.id}?payment=success`;

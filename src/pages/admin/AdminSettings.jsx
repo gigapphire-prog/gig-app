@@ -46,7 +46,10 @@ export default function AdminSettings() {
     setError('');
     try {
       const payload = {
-        commission_rate: Number(settings.commission_rate),
+        commission_rate: Number(settings.commission_rate ?? 20),
+        general_labor_commission_rate: Number(settings.general_labor_commission_rate ?? 10),
+        licensed_commission_rate: Number(settings.licensed_commission_rate ?? 0),
+        worker_license_price: Number(settings.worker_license_price ?? 20),
         subscription_price: Number(settings.subscription_price),
         subscriptions_enabled: Boolean(settings.subscriptions_enabled),
         subscription_required: Boolean(settings.subscription_required),
@@ -95,7 +98,7 @@ export default function AdminSettings() {
   if (loading || !settings) return <div className="h-64 animate-pulse rounded-xl bg-white" />;
 
   const example = 300;
-  const commission = Math.round(example * (Number(settings.commission_rate) / 100) * 100) / 100;
+  const commission = Math.round(example * (Number(settings.general_labor_commission_rate ?? 10) / 100) * 100) / 100;
 
   return (
     <div>
@@ -114,20 +117,28 @@ export default function AdminSettings() {
             <p className="flex items-center gap-2 font-display text-[15px] font-extrabold"><Settings2 className="h-4 w-4 text-brand-orange" /> Commission & pricing</p>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="text-[12px] font-medium text-brand-ink/60">Commission rate (%)</label>
-                <input type="number" min="0" max="50" step="0.5" value={settings.commission_rate} onChange={(e) => update('commission_rate', e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-black/10 px-3 text-[13px] outline-none focus:border-brand-orange" />
+                <label className="text-[12px] font-medium text-brand-ink/60">General labor commission (%)</label>
+                <input type="number" min="0" max="50" step="0.5" value={settings.general_labor_commission_rate ?? 10} onChange={(e) => update('general_labor_commission_rate', e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-black/10 px-3 text-[13px] outline-none focus:border-brand-orange" />
               </div>
               <div>
-                <label className="text-[12px] font-medium text-brand-ink/60">Subscription price (USD / month)</label>
+                <label className="text-[12px] font-medium text-brand-ink/60">Licensed service commission (%)</label>
+                <input type="number" min="0" max="50" step="0.5" value={settings.licensed_commission_rate ?? 0} onChange={(e) => update('licensed_commission_rate', e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-black/10 px-3 text-[13px] outline-none focus:border-brand-orange" />
+              </div>
+              <div>
+                <label className="text-[12px] font-medium text-brand-ink/60">Worker licensed price (USD / month)</label>
+                <input type="number" min="0" step="1" value={settings.worker_license_price ?? 20} onChange={(e) => update('worker_license_price', e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-black/10 px-3 text-[13px] outline-none focus:border-brand-orange" />
+              </div>
+              <div>
+                <label className="text-[12px] font-medium text-brand-ink/60">Customer licensed price (USD / month)</label>
                 <input type="number" min="0" step="1" value={settings.subscription_price} onChange={(e) => update('subscription_price', e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-black/10 px-3 text-[13px] outline-none focus:border-brand-orange" />
               </div>
             </div>
             <div className="mt-3 rounded-lg bg-brand-mist/70 p-3 text-[11.5px]">
-              <div className="flex justify-between"><span className="text-brand-ink/55">Example job total</span><span className="font-semibold">{money(example)}</span></div>
-              <div className="flex justify-between"><span className="text-brand-ink/55">GIG commission ({settings.commission_rate}%)</span><span className="font-semibold text-brand-orange">{money(commission)}</span></div>
+              <div className="flex justify-between"><span className="text-brand-ink/55">Example general labor job</span><span className="font-semibold">{money(example)}</span></div>
+              <div className="flex justify-between"><span className="text-brand-ink/55">GIG commission ({settings.general_labor_commission_rate ?? 10}%)</span><span className="font-semibold text-brand-orange">{money(commission)}</span></div>
               <div className="flex justify-between border-t border-black/10 pt-1.5"><span className="text-brand-ink/55">Worker earnings</span><span className="font-semibold">{money(example - commission)}</span></div>
             </div>
-            <p className="mt-2 text-[10.5px] text-brand-ink/40">Commission is captured on each job when a worker is assigned. Changing the rate affects new bookings only.</p>
+            <p className="mt-2 text-[10.5px] text-brand-ink/40">General labor is free for workers and customers and carries the commission above. Licensed services need the role's membership and carry no extra commission. Changing a rate affects new bookings only.</p>
           </section>
 
           <section className="rounded-xl border border-black/10 bg-white p-5">

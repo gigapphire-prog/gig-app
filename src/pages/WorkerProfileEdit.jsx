@@ -355,12 +355,12 @@ export default function WorkerProfileEdit() {
                 </button>
               )}
               <button onClick={subscribe} disabled={subBusy} className="inline-flex items-center gap-1.5 rounded-full border border-black/10 px-4 py-2.5 text-[12px] font-semibold disabled:opacity-60">
-                <BadgeCheck className="h-3.5 w-3.5" /> Subscribe {money(settings?.subscription_price || 14.99)}/mo
+                <BadgeCheck className="h-3.5 w-3.5" /> Subscribe {money(settings?.worker_license_price ?? 20)}/mo
               </button>
             </div>
           )}
           {subNote && <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-[11.5px] text-amber-800">{subNote}</p>}
-          <p className="mt-2 text-[10.5px] text-brand-ink/40">Subscribed workers pay 0% commission on jobs they take. Billing runs monthly through Stripe and starts only when you subscribe.</p>
+          <p className="mt-2 text-[10.5px] text-brand-ink/40">This membership unlocks licensed and regulated work at {money(settings?.worker_license_price ?? 20)}/month after the free trial. General labor stays free without a membership, and billing starts only when the trial ends.</p>
         </section>
       )}
 

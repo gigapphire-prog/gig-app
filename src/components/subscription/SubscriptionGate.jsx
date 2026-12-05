@@ -7,9 +7,9 @@ import { useSubscription } from '@/lib/subscription';
 import { money } from '@/lib/gig';
 
 const PERKS = [
-  'Post and book jobs in approved states',
-  'Accept work and get paid through GIG',
-  'Messages, scheduling and job history',
+  'Licensed and regulated services',
+  'Post, book and accept licensed work',
+  'General labor stays free without a membership',
   'Cancel any time from your membership page',
 ];
 
@@ -19,7 +19,10 @@ export default function SubscriptionGate({ children }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const price = Number(settings?.subscription_price || 14.99);
+  const ownerType = subscription?.owner_type || (user?.account_type === 'worker' ? 'worker' : 'customer');
+  const price = Number(ownerType === 'worker'
+    ? (settings?.worker_license_price ?? 20)
+    : (settings?.subscription_price ?? 14.99));
   const trialDays = Number(settings?.trial_days || 3);
   const trialAvailable = !subscription?.trial_started_at && !subscription?.trial_used;
 
@@ -29,7 +32,7 @@ export default function SubscriptionGate({ children }) {
     try {
       const res = await base44.functions.invoke('subscriptionOps', {
         action: 'ensure_trial',
-        owner_type: user?.account_type === 'worker' ? 'worker' : 'customer',
+        owner_type: ownerType,
       });
       if (res.data?.error) setError(res.data.error);
       await refresh();

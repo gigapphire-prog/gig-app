@@ -1,6 +1,10 @@
 // Minimal Stripe REST helpers shared by checkout, confirmation and webhook handlers.
 const API = 'https://api.stripe.com/v1';
-const LOOKUP_KEY = 'gig_membership_monthly';
+// One recurring price per plan: customers who hire licensed services, and workers who take licensed work.
+const LOOKUP_KEYS = {
+  customer: 'gig_membership_monthly',
+  worker: 'gig_worker_licensed_monthly',
+};
 
 function secret() {
   const key = Deno.env.get('STRIPE_SECRET_KEY');
@@ -59,9 +63,13 @@ async function membershipProductId() {
 }
 
 // The price is always resolved server-side from admin-owned settings, never from the browser.
-export async function membershipPrice(settings) {
-  const amount = Math.round(Number(settings?.subscription_price || 14.99) * 100);
-  const prices = await stripeRequest(`/prices?lookup_keys[]=${LOOKUP_KEY}&active=true&limit=1`);
+export async function membershipPrice(settings, ownerType = 'customer') {
+  const owner = ownerType === 'worker' ? 'worker' : 'customer';
+  const lookupKey = LOOKUP_KEYS[owner];
+  const amount = Math.round((owner === 'worker'
+    ? Number(settings?.worker_license_price ?? 20)
+    : Number(settings?.subscription_price ?? 14.99)) * 100);
+  const prices = await stripeRequest(`/prices?lookup_keys[]=${lookupKey}&active=true&limit=1`);
   const existing = (prices?.data || [])[0];
   if (existing && existing.unit_amount === amount && existing.currency === 'usd' && existing.recurring?.interval === 'month') {
     return existing;
@@ -74,12 +82,12 @@ export async function membershipPrice(settings) {
       currency: 'usd',
       unit_amount: amount,
       recurring: { interval: 'month' },
-      lookup_key: LOOKUP_KEY,
+      lookup_key: lookupKey,
       transfer_lookup_key: true,
-      nickname: `GIG membership $${(amount / 100).toFixed(2)}/month`,
+      nickname: `GIG ${owner === 'worker' ? 'worker licensed' : 'customer licensed'} $${(amount / 100).toFixed(2)}/month`,
       metadata: { base44_app_id: appId() },
     },
-    idempotencyKey: `gig_price_${amount}`,
+    idempotencyKey: `gig_price_${owner}_${amount}`,
   });
 }
 

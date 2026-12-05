@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, AlertTriangle, Briefcase, SlidersHorizontal } from 'lucide-react';
+import { Search, AlertTriangle, Briefcase, SlidersHorizontal, BadgeCheck } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import PageHead from '@/components/gig/PageHead';
@@ -8,24 +8,28 @@ import JobCard from '@/components/gig/JobCard';
 import EmptyState from '@/components/gig/EmptyState';
 import StatusBadge from '@/components/gig/StatusBadge';
 import StateSelect from '@/components/gig/StateSelect';
+import { money } from '@/lib/gig';
 
 export default function AvailableJobs() {
   const { user } = useAuth();
   const [worker, setWorker] = useState(null);
   const [trades, setTrades] = useState([]);
   const [jobs, setJobs] = useState([]);
+  const [settings, setSettings] = useState(null);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState({ trade: '', zip: '', state: '', urgency: '', min_budget: '' });
 
   useEffect(() => {
     if (!user) return;
     const load = async () => {
-      const [p, t] = await Promise.all([
+      const [p, t, s] = await Promise.all([
         base44.entities.WorkerProfile.filter({ user_id: user.id }),
         base44.entities.TradeCategory.filter({ active: true }, { sort: 'sort_order' }),
+        base44.entities.PlatformSettings.list('-created_date', 1).catch(() => []),
       ]);
       setWorker((p.items || [])[0] || null);
       setTrades(t.items || []);
+      setSettings((s.items || [])[0] || null);
     };
     load();
   }, [user]);
@@ -49,6 +53,8 @@ export default function AvailableJobs() {
 
   const update = (key, value) => setFilters((f) => ({ ...f, [key]: value }));
   const verified = worker?.verification_status === 'approved';
+  const licensedMember = ['active', 'trialing', 'promo'].includes(worker?.subscription_status || '');
+  const workerPrice = Number(settings?.worker_license_price ?? 20);
 
   return (
     <div>
@@ -58,6 +64,19 @@ export default function AvailableJobs() {
         subtitle="Same-day and scheduled jobs in the states you operate in. Only states and trades GIG has approved appear here."
         actions={<Link to="/applications" className="rounded-full border border-black/10 bg-white px-4 py-2.5 text-[12.5px] font-semibold">My applications</Link>}
       />
+
+      {worker && !licensedMember && (
+        <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-black/10 bg-brand-mist/60 p-4">
+          <BadgeCheck className="mt-0.5 h-4 w-4 text-brand-orange" />
+          <div>
+            <p className="text-[12.5px] font-semibold">General labor is free. Licensed work needs a membership.</p>
+            <p className="mt-0.5 text-[11.5px] leading-relaxed text-brand-ink/60">
+              You can apply to general labor jobs at no cost. Licensed and regulated jobs unlock with the Worker Licensed Professional membership at {money(workerPrice)}/month after a free trial.
+            </p>
+            <Link to="/subscription" className="mt-1.5 inline-block text-[11.5px] font-semibold text-brand-orange">Start free trial</Link>
+          </div>
+        </div>
+      )}
 
       {!verified && (
         <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-4">

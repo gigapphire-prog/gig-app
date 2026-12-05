@@ -18,9 +18,11 @@ export default function Subscription() {
   const [reason, setReason] = useState('');
   const [confirmedCancel, setConfirmedCancel] = useState(null);
 
-  const price = Number(settings?.subscription_price || 14.99);
   const trialDays = Number(settings?.trial_days || 3);
   const ownerType = subscription?.owner_type || (user?.account_type === 'worker' ? 'worker' : 'customer');
+  const price = Number(ownerType === 'worker'
+    ? (settings?.worker_license_price ?? 20)
+    : (settings?.subscription_price ?? 14.99));
   const trialAvailable = !subscription?.trial_started_at && !subscription?.trial_used;
   const live = ['trialing', 'active', 'promo'].includes(subscription?.status);
 
@@ -61,7 +63,7 @@ export default function Subscription() {
     setError('');
     try {
       await launchCheckout(async () => {
-        const res = await base44.functions.invoke('create-checkout', { kind: 'subscription' });
+        const res = await base44.functions.invoke('create-checkout', { kind: 'subscription', owner_type: ownerType });
         if (res.data?.error) throw new Error(res.data.error);
         return res.data?.url || res.data?.redirectUrl;
       });
@@ -118,10 +120,13 @@ export default function Subscription() {
       <div className="mb-6">
         <p className="eyebrow text-brand-orange">Membership</p>
         <h1 className="mt-2 font-display text-[26px] font-extrabold leading-tight sm:text-[30px]">
-          {ownerType === 'worker' ? 'Worker membership' : 'Customer membership'}
+          {ownerType === 'worker' ? 'Worker Licensed Professional' : 'Customer Licensed Services'}
         </h1>
         <p className="mt-1.5 max-w-xl text-[13px] leading-relaxed text-brand-ink/55">
-          One plan for everything GIG. {trialDays}-day free trial, then {money(price)} per month. Cancel any time.
+          {ownerType === 'worker'
+            ? 'Take licensed work. '
+            : 'Post and book licensed services. '}
+          {trialDays}-day free trial, then {money(price)} per month. General labor is always free and never needs a membership.
         </p>
       </div>
 
@@ -133,7 +138,7 @@ export default function Subscription() {
           <div>
             <p className="text-[10.5px] font-bold uppercase tracking-wider text-white/45">Current plan</p>
             <p className="mt-1 flex items-center gap-2 font-display text-[18px] font-extrabold">
-              <Crown className="h-4 w-4 text-brand-orange" /> {subscription?.plan || (ownerType === 'worker' ? 'GIG Worker Monthly' : 'GIG Customer Monthly')}
+              <Crown className="h-4 w-4 text-brand-orange" /> {subscription?.plan || (ownerType === 'worker' ? 'Worker Licensed Professional' : 'Customer Licensed Services')}
             </p>
             <p className="mt-1 text-[12px] text-white/55">{money(subscription?.price || price)} per month</p>
           </div>

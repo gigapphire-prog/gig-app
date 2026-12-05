@@ -2,10 +2,11 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import {
   notify, getWorkerForUser, tradeRequiresLicense, hasApprovedCredential,
   ensureConversation, buildBooking, getSettings, commissionFor,
-  commissionRateFor, findBookingConflict, bookingWindow, recordAgreement,
+  findBookingConflict, bookingWindow, recordAgreement,
 } from '../../shared/gig.ts';
 import { gateJobForWorker, complianceSnapshot } from '../../shared/compliance.ts';
 import { bookability } from '../../shared/reliability.ts';
+import { serviceClassFor, requiresMembership, membershipCheck, commissionRateForClass } from '../../shared/pricing.ts';
 
 const OPEN_STATUSES = ['posted', 'applications_received'];
 const arr = (value) => (Array.isArray(value) ? value : (value?.items || []));
@@ -23,6 +24,14 @@ export default async function (req) {
 
     const job = await base44.asServiceRole.entities.Job.get(jobId).catch((e) => (e.status === 404 ? null : Promise.reject(e)));
     if (!job) return Response.json({ error: 'Job not found' }, { status: 404 });
+
+    // General labor is free; licensed and restricted work needs that worker's own membership.
+    const serviceClass = await serviceClassFor(base44, job.trade);
+    const workerMembershipGate = async (workerUserId) => {
+      if (!requiresMembership(serviceClass)) return null;
+      const check = await membershipCheck(base44, workerUserId, 'worker', await getSettings(base44));
+      return check.allowed ? null : check.message;
+    };
 
     if (action === 'select') {
       if (job.customer_id !== user.id && user.role !== 'admin') {
@@ -51,12 +60,15 @@ export default async function (req) {
       const reliabilityGate = await bookability(base44, worker.user_id);
       if (!reliabilityGate.ok) return Response.json({ error: reliabilityGate.error }, { status: 409 });
 
+      const membershipDenied = await workerMembershipGate(worker.user_id);
+      if (membershipDenied) return Response.json({ error: membershipDenied, membership_required: true }, { status: 403 });
+
       const gate = await gateJobForWorker(base44, job, worker);
       if (!gate.ok) return Response.json({ error: gate.error, compliance: gate.compliance }, { status: 409 });
 
       const settings = await getSettings(base44);
       const amount = Number(application.quote || job.budget || 0);
-      const rate = commissionRateFor(settings, worker);
+      const rate = commissionRateForClass(settings, serviceClass);
       const split = commissionFor(amount, rate);
       const scheduledStart = job.scheduled_start || (job.preferred_date ? `${job.preferred_date}T${job.preferred_time || '09:00'}:00` : new Date().toISOString());
       const window = bookingWindow(job, scheduledStart);
@@ -116,12 +128,15 @@ export default async function (req) {
         if (!licensed) return Response.json({ error: 'This worker does not hold an approved credential for this trade' }, { status: 409 });
       }
 
+      const membershipDenied = await workerMembershipGate(worker.user_id);
+      if (membershipDenied) return Response.json({ error: membershipDenied, membership_required: true }, { status: 403 });
+
       const gate = await gateJobForWorker(base44, job, worker);
       if (!gate.ok) return Response.json({ error: gate.error, compliance: gate.compliance }, { status: 409 });
 
       const settings = await getSettings(base44);
       const amount = Number(job.budget || 0);
-      const rate = commissionRateFor(settings, worker);
+      const rate = commissionRateForClass(settings, serviceClass);
       const split = commissionFor(amount, rate);
       const scheduledStart = job.scheduled_start || (job.preferred_date ? `${job.preferred_date}T${job.preferred_time || '09:00'}:00` : new Date().toISOString());
       const window = bookingWindow(job, scheduledStart);
@@ -163,6 +178,8 @@ export default async function (req) {
     if (worker.verification_status !== 'approved') {
       return Response.json({ error: 'Your verification must be approved before you can take jobs' }, { status: 403 });
     }
+    const membershipDenied = await workerMembershipGate(user.id);
+    if (membershipDenied) return Response.json({ error: membershipDenied, membership_required: true }, { status: 403 });
     const platformSettings = await getSettings(base44);
     if (platformSettings.subscription_required && !['active', 'promo', 'trialing'].includes(worker.subscription_status)) {
       return Response.json({ error: 'An active GIG worker subscription is required to take jobs right now' }, { status: 403 });
@@ -217,7 +234,7 @@ export default async function (req) {
 
       const settings = await getSettings(base44);
       const amount = Number(job.budget || 0);
-      const rate = commissionRateFor(settings, worker);
+      const rate = commissionRateForClass(settings, serviceClass);
       const split = commissionFor(amount, rate);
       const scheduledStart = job.scheduled_start || (job.preferred_date ? `${job.preferred_date}T${job.preferred_time || '09:00'}:00` : new Date().toISOString());
       const window = bookingWindow(job, scheduledStart);

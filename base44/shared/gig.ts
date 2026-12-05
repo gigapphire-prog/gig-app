@@ -1,6 +1,9 @@
 // Shared server helpers for GIG marketplace functions.
 export const DEFAULT_SETTINGS = {
   commission_rate: 20,
+  general_labor_commission_rate: 10,
+  licensed_commission_rate: 0,
+  worker_license_price: 20,
   subscription_price: 14.99,
   trial_days: 3,
   subscriptions_enabled: true,

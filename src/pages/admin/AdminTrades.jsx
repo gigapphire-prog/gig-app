@@ -16,7 +16,7 @@ export default function AdminTrades() {
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
-  const [tradeForm, setTradeForm] = useState({ name: '', description: '', requires_license: false, required_credential_label: '' });
+  const [tradeForm, setTradeForm] = useState({ name: '', description: '', requires_license: false, required_credential_label: '', service_class: 'general_labor' });
   const [city, setCity] = useState('');
   const [areaState, setAreaState] = useState('AZ');
 
@@ -44,12 +44,13 @@ export default function AdminTrades() {
         description: tradeForm.description,
         icon: tradeForm.name.toLowerCase().includes('hvac') ? 'wind' : 'hard-hat',
         requires_license: tradeForm.requires_license,
+        service_class: tradeForm.service_class || (tradeForm.requires_license ? 'licensed' : 'general_labor'),
         required_credential_label: tradeForm.required_credential_label,
         active: true,
         sort_order: trades.length + 1,
       });
       await base44.functions.invoke('adminOps', { action: 'log', entry_action: 'create_trade', target_type: 'TradeCategory', target_id: tradeForm.name, details: tradeForm.name });
-      setTradeForm({ name: '', description: '', requires_license: false, required_credential_label: '' });
+      setTradeForm({ name: '', description: '', requires_license: false, required_credential_label: '', service_class: 'general_labor' });
       setMessage('Trade category added. It appears immediately on the marketplace.');
       await load();
     } catch (err) {
@@ -73,6 +74,17 @@ export default function AdminTrades() {
     setBusy(trade.id);
     try {
       await base44.entities.TradeCategory.update(trade.id, { requires_license: !trade.requires_license });
+      await load();
+    } finally {
+      setBusy('');
+    }
+  };
+
+  // The classification decides whether the service is free (general labor) or needs a membership.
+  const setServiceClass = async (trade, value) => {
+    setBusy(trade.id);
+    try {
+      await base44.entities.TradeCategory.update(trade.id, { service_class: value });
       await load();
     } finally {
       setBusy('');
@@ -149,6 +161,16 @@ export default function AdminTrades() {
                     <button onClick={() => toggleLicense(t)} disabled={busy === t.id} className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold ${t.requires_license ? 'border-brand-orange/40 text-brand-orange' : 'border-black/10 text-brand-ink/50'}`}>
                       {t.requires_license ? 'License required' : 'No license'}
                     </button>
+                    <select
+                      value={t.service_class || (t.requires_license ? 'licensed' : 'general_labor')}
+                      onChange={(e) => setServiceClass(t, e.target.value)}
+                      disabled={busy === t.id}
+                      className="h-7 rounded-full border border-black/10 bg-white px-2 text-[10px] font-semibold text-brand-ink/60 outline-none"
+                    >
+                      <option value="general_labor">Free · general labor</option>
+                      <option value="licensed">Membership · licensed</option>
+                      <option value="restricted">Membership · restricted</option>
+                    </select>
                     <button onClick={() => toggleTrade(t)} disabled={busy === t.id} className="rounded-full border border-black/10 px-2.5 py-1 text-[10px] font-semibold text-brand-ink/60">{t.active ? 'Hide' : 'Show'}</button>
                     <button onClick={() => removeTrade(t)} disabled={busy === t.id} className="rounded-full border border-red-200 p-1 text-red-500"><Trash2 className="h-3 w-3" /></button>
                   </div>
@@ -166,6 +188,15 @@ export default function AdminTrades() {
               <label className="mt-2 inline-flex items-center gap-2 text-[11.5px] text-brand-ink/60">
                 <input type="checkbox" checked={tradeForm.requires_license} onChange={(e) => setTradeForm((f) => ({ ...f, requires_license: e.target.checked }))} className="h-4 w-4 accent-[#FF6B00]" /> Regulated trade — approved credential required
               </label>
+              <select
+                value={tradeForm.service_class}
+                onChange={(e) => setTradeForm((f) => ({ ...f, service_class: e.target.value }))}
+                className="mt-2 block h-10 w-full rounded-lg border border-black/10 px-3 text-[12px] outline-none focus:border-brand-orange"
+              >
+                <option value="general_labor">General labor — free for everyone</option>
+                <option value="licensed">Licensed service — membership required</option>
+                <option value="restricted">Restricted service — membership plus approval</option>
+              </select>
               <button type="submit" disabled={busy === 'trade'} className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-brand-orange px-4 py-2 text-[11.5px] font-semibold text-white disabled:opacity-60">
                 {busy === 'trade' ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plus className="h-3 w-3" />} Add trade
               </button>

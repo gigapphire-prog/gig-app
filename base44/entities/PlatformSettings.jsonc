@@ -6,9 +6,21 @@
       "type": "number",
       "default": 20
     },
+    "general_labor_commission_rate": {
+      "type": "number",
+      "default": 10
+    },
+    "licensed_commission_rate": {
+      "type": "number",
+      "default": 0
+    },
     "subscription_price": {
       "type": "number",
       "default": 14.99
+    },
+    "worker_license_price": {
+      "type": "number",
+      "default": 20
     },
     "trial_days": {
       "type": "number",

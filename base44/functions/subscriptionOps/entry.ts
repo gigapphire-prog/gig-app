@@ -29,7 +29,7 @@ export default async function (req) {
       const subscription = await currentSubscription(base44, user.id);
       return Response.json({
         subscription,
-        access: accessFor(subscription, settings),
+        access: accessFor(subscription, settings, subscription?.owner_type || ownerType),
         settings,
         owner_type: subscription?.owner_type || ownerType,
       });
@@ -48,7 +48,7 @@ export default async function (req) {
         const paid = session.status === 'complete' && ['paid', 'no_payment_required'].includes(session.payment_status);
         if (!paid) {
           const pending = await currentSubscription(base44, user.id);
-          return Response.json({ ok: false, pending: true, access: accessFor(pending, settings), settings });
+          return Response.json({ ok: false, pending: true, access: accessFor(pending, settings, ownerType), settings });
         }
         const stripeSubscription = await getSubscription(session.subscription);
         const periodEnd = stripeSubscription?.current_period_end
@@ -76,7 +76,7 @@ export default async function (req) {
       }
 
       const confirmed = await currentSubscription(base44, user.id);
-      return Response.json({ ok: true, subscription: confirmed, access: accessFor(confirmed, settings), settings });
+      return Response.json({ ok: true, subscription: confirmed, access: accessFor(confirmed, settings, ownerType), settings });
     }
 
     if (settings.subscriptions_enabled === false) {
@@ -96,7 +96,7 @@ export default async function (req) {
       return Response.json({
         ok: true,
         subscription: result.subscription,
-        access: accessFor(result.subscription, settings),
+        access: accessFor(result.subscription, settings, ownerType),
         settings,
       });
     }
@@ -127,7 +127,7 @@ export default async function (req) {
         '/subscription',
         user.email,
       );
-      return Response.json({ ok: true, subscription: updated, access: accessFor(updated, settings) });
+      return Response.json({ ok: true, subscription: updated, access: accessFor(updated, settings, ownerType) });
     }
 
     if (action === 'reactivate') {
@@ -151,7 +151,7 @@ export default async function (req) {
         '/subscription',
         user.email,
       );
-      return Response.json({ ok: true, subscription: updated, access: accessFor(updated, settings) });
+      return Response.json({ ok: true, subscription: updated, access: accessFor(updated, settings, ownerType) });
     }
 
     return Response.json({ error: 'Unknown action' }, { status: 400 });

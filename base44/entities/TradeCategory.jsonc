@@ -14,6 +14,19 @@
     "icon": {
       "type": "string"
     },
+    "service_class": {
+      "type": "string",
+      "enum": [
+        "general_labor",
+        "licensed",
+        "restricted"
+      ],
+      "enumColors": [
+        "green",
+        "blue",
+        "red"
+      ]
+    },
     "requires_license": {
       "type": "boolean",
       "default": false

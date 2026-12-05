@@ -3,13 +3,21 @@
 import { notify } from './gig.ts';
 
 export const PLAN_PRICE = 14.99;
+export const WORKER_PLAN_PRICE = 20;
 export const TRIAL_DAYS = 3;
 const DAY = 24 * 3600 * 1000;
 
 const arr = (value) => (Array.isArray(value) ? value : (value?.items || []));
 
+// Two separate plans: workers who take licensed work, and customers who hire for it.
 export function planFor(ownerType) {
-  return ownerType === 'worker' ? 'GIG Worker Monthly' : 'GIG Customer Monthly';
+  return ownerType === 'worker' ? 'Worker Licensed Professional' : 'Customer Licensed Services';
+}
+
+export function priceFor(ownerType, settings) {
+  return ownerType === 'worker'
+    ? Number(settings?.worker_license_price ?? WORKER_PLAN_PRICE)
+    : Number(settings?.subscription_price ?? PLAN_PRICE);
 }
 
 export function addMonth(from = new Date()) {
@@ -18,13 +26,13 @@ export function addMonth(from = new Date()) {
   return d;
 }
 
-export function accessFor(subscription, settings) {
-  const price = Number(settings?.subscription_price || PLAN_PRICE);
+export function accessFor(subscription, settings, ownerType = 'customer') {
+  const price = priceFor(subscription?.owner_type || ownerType, settings);
   const none = {
     state: 'none',
     allowed: false,
     label: 'No membership',
-    message: 'Start your 3-day free trial to unlock GIG. No card needed during the trial.',
+    message: 'Licensed services need a membership. General labor is always free, so you can keep working and hiring there.',
     price,
   };
   if (!subscription) return none;
@@ -177,7 +185,7 @@ export async function ensureTrial(base44, user, ownerType, settings) {
     worker_id: ownerType === 'worker' ? user.id : '',
     worker_email: ownerType === 'worker' ? user.email : '',
     plan: planFor(ownerType),
-    price: Number(settings?.subscription_price || PLAN_PRICE),
+    price: priceFor(ownerType, settings),
     status: 'trialing',
     trial_started_at: now.toISOString(),
     trial_ends_at: trialEnd.toISOString(),
@@ -191,7 +199,7 @@ export async function ensureTrial(base44, user, ownerType, settings) {
     user.id,
     'subscription_trial_started',
     'Your free trial is active',
-    `Your ${trialDays}-day GIG ${ownerType} trial runs until ${trialEnd.toLocaleDateString('en-US')}. After that it renews at $${Number(settings?.subscription_price || PLAN_PRICE).toFixed(2)}/month unless you cancel.`,
+    `Your ${trialDays}-day GIG ${ownerType} trial runs until ${trialEnd.toLocaleDateString('en-US')}. After that it renews at $${priceFor(ownerType, settings).toFixed(2)}/month unless you cancel.`,
     '/subscription',
     user.email,
   );

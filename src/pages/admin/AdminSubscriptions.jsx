@@ -22,6 +22,7 @@ export default function AdminSubscriptions() {
   const [subs, setSubs] = useState([]);
   const [payments, setPayments] = useState([]);
   const [price, setPrice] = useState(14.99);
+  const [workerPrice, setWorkerPrice] = useState(20);
   const [loading, setLoading] = useState(true);
   const [role, setRole] = useState('all');
   const [status, setStatus] = useState('all');
@@ -35,7 +36,8 @@ export default function AdminSubscriptions() {
       ]);
       setSubs(arr(subscriptions));
       setPayments(arr(subscriptionPayments));
-      setPrice(Number(arr(settingsRows)[0]?.subscription_price || 14.99));
+      setPrice(Number(arr(settingsRows)[0]?.subscription_price ?? 14.99));
+      setWorkerPrice(Number(arr(settingsRows)[0]?.worker_license_price ?? 20));
       setLoading(false);
     };
     load();
@@ -55,10 +57,11 @@ export default function AdminSubscriptions() {
       paid: paidPlans.length,
       cancelled: cancelled.length,
       failed: payments.filter((p) => p.status === 'failed').length,
-      mrr: paidPlans.length * price,
+      // Each plan bills its own price, so revenue is the sum of the live plans, not a flat count.
+      mrr: paidPlans.reduce((sum, s) => sum + Number(s.price || (s.owner_type === 'worker' ? workerPrice : price)), 0),
       conversion: funnel ? Math.round((paidPlans.length / funnel) * 100) : 0,
     };
-  }, [subs, payments, price]);
+  }, [subs, payments, price, workerPrice]);
 
   const rows = useMemo(() => subs.filter((s) => {
     if (role !== 'all' && (s.owner_type || 'customer') !== role) return false;

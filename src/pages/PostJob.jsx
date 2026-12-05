@@ -100,6 +100,10 @@ export default function PostJob() {
     if (form.trade === 'Automotive' && !form.auto_service) { setError('Choose the automotive service being performed so licensing can be checked.'); return; }
     if (!form.state) { setError('Choose the state where the work happens.'); return; }
     if (!compliance?.allowed) { setError(compliance?.reason || 'Check the service location and trade before posting.'); return; }
+    if (needsMembership && !customerMember) {
+      setError(`Licensed services need the Customer Licensed Services membership at ${money(customerPrice)}/month after a free trial. General labor stays free.`);
+      return;
+    }
     if (!form.budget || Number(form.budget) <= 0) { setError('Add a budget for the job.'); return; }
     if (!accepted) { setError('Please confirm you reviewed the service terms and cancellation policy.'); return; }
     setSaving(true);
@@ -141,7 +145,7 @@ export default function PostJob() {
         status: 'posted',
         payment_status: 'unpaid',
         scheduled_start: `${preferredDate}T${form.preferred_time}:00`,
-        commission_rate: settings?.commission_rate ?? 20,
+        commission_rate: commissionRate,
       });
 
       if (photos.length) {
@@ -183,8 +187,15 @@ export default function PostJob() {
     }
   };
 
-  const subscribedWorker = Boolean(worker && ['active', 'trialing', 'promo'].includes(worker.subscription_status));
-  const commissionRate = subscribedWorker ? 0 : (settings?.commission_rate ?? 20);
+  const tradeCategory = trades.find((t) => t.name === form.trade);
+  const serviceClass = tradeCategory?.service_class || (tradeCategory?.requires_license ? 'licensed' : 'general_labor');
+  const needsMembership = serviceClass === 'licensed' || serviceClass === 'restricted';
+  const customerMember = ['active', 'trialing', 'promo'].includes(profile?.subscription_status || '');
+  const customerPrice = Number(settings?.subscription_price ?? 14.99);
+  // General labor carries GIG's commission; licensed work is covered by the membership.
+  const commissionRate = needsMembership
+    ? Number(settings?.licensed_commission_rate ?? 0)
+    : Number(settings?.general_labor_commission_rate ?? 10);
   const commission = form.budget ? Math.round(Number(form.budget) * (commissionRate / 100) * 100) / 100 : 0;
 
   return (
@@ -252,6 +263,17 @@ export default function PostJob() {
                   <p className="mt-2 rounded-lg bg-brand-mist px-3 py-2 text-[11px] text-brand-ink/60">
                     This is a regulated trade. Only workers with an approved credential for {form.trade} can be assigned.
                   </p>
+                )}
+                {needsMembership && !customerMember && (
+                  <div className="mt-2 rounded-lg border border-brand-orange/40 bg-orange-50/60 p-3">
+                    <p className="text-[11.5px] font-semibold">Licensed services need a membership</p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-brand-ink/60">
+                      {form.trade} is a licensed service. Posting it requires the Customer Licensed Services membership at {money(customerPrice)}/month after a {Number(settings?.trial_days || 3)}-day free trial. General labor stays free.
+                    </p>
+                    <button type="button" onClick={() => navigate('/subscription')} className="mt-2 inline-flex h-8 items-center rounded-full bg-brand-black px-3 text-[11.5px] font-semibold text-white">
+                      View membership
+                    </button>
+                  </div>
                 )}
               </div>
               <div>
