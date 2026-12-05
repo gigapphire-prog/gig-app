@@ -7,6 +7,7 @@ import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ProtectedRoute from '@/components/ProtectedRoute';
+import { LOGO_URL } from '@/components/gig/Logo';
 import Layout from '@/Layout';
 
 import Landing from '@/pages/Landing';
@@ -66,9 +67,7 @@ const AuthenticatedApp = () => {
     return (
       <div className="fixed inset-0 flex items-center justify-center bg-white">
         <div className="flex flex-col items-center gap-4">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-orange">
-            <span className="font-display text-lg font-black text-white">G</span>
-          </div>
+          <img src={LOGO_URL} alt="GIG" className="h-10 w-10 rounded-xl object-cover" />
           <div className="h-1 w-24 overflow-hidden rounded-full bg-black/10">
             <div className="h-full w-1/2 animate-pulse rounded-full bg-brand-orange" />
           </div>
