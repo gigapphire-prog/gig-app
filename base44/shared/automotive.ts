@@ -226,8 +226,21 @@ export async function autoJobGate(base44, job, worker) {
       error: `This job is in ${job.state_name || job.state || 'a state'} which is not one of your operating regions. Add that region before taking work there.`,
     };
   }
-  const region =
-    inState.find((r) => !r.city || !job.city || norm(r.city) === norm(job.city)) || inState[0];
+  // Match the job to the worker's own region by city, county or ZIP; a region entered with
+  // only a state (no city/county/ZIP) is treated as covering that whole state.
+  const zip5 = (v) => String(v || '').replace(/[^0-9]/g, '').slice(0, 5);
+  const matchesJob = (r) =>
+    (r.city && job.city && norm(r.city) === norm(job.city)) ||
+    (r.county && job.county && norm(r.county) === norm(job.county)) ||
+    (r.zip && job.zip && zip5(r.zip) === zip5(job.zip));
+  const broad = inState.find((r) => !r.city && !r.county && !r.zip);
+  const region = inState.find(matchesJob) || broad || (!(job.city || job.county || job.zip) ? inState[0] : null);
+  if (!region) {
+    return {
+      ok: false,
+      error: `This job in ${job.city || job.county || job.state} is outside your operating regions in ${job.state_name || job.state}. Add that city or county as an operating region before taking work there.`,
+    };
+  }
 
   if (Array.isArray(region.services) && region.services.length && !region.services.includes(service)) {
     return {

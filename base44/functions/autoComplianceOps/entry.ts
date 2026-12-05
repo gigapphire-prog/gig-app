@@ -52,6 +52,13 @@ export default async function (req) {
       return Response.json(await evaluateWorkerAutomotive(base44, workerId));
     }
 
+    if (action === 'check_job') {
+      if (!isAdmin) return Response.json({ error: 'Admin only' }, { status: 403 });
+      if (!body.job_id || !body.worker_id) return Response.json({ error: 'job_id and worker_id are required' }, { status: 400 });
+      const job = await base44.asServiceRole.entities.Job.get(body.job_id);
+      return Response.json(await autoJobGate(base44, job, body.worker_id));
+    }
+
     if (action === 'save_regions') {
       if (!profile) return Response.json({ error: 'Create a worker profile first' }, { status: 403 });
       const incoming = Array.isArray(body.regions) ? body.regions : [];
@@ -72,12 +79,15 @@ export default async function (req) {
         }))
         .filter((r) => r.state_abbr);
 
+      // Write the new list first, then remove only the worker's own previous entries by id,
+      // so a failed save never leaves the worker without regions and no other worker is touched.
       const existing = arr(await base44.asServiceRole.entities.OperatingRegion.filter({ worker_id: profile.id }));
-      if (existing.length) {
-        await base44.asServiceRole.entities.OperatingRegion.deleteMany({ worker_id: profile.id });
-      }
+      const previousIds = existing.map((r) => r.id).filter(Boolean);
       if (cleaned.length) {
         await base44.asServiceRole.entities.OperatingRegion.bulkCreate(cleaned);
+      }
+      if (previousIds.length) {
+        await base44.asServiceRole.entities.OperatingRegion.deleteMany({ id: { $in: previousIds } });
       }
 
       const evaluation = await evaluateWorkerAutomotive(base44, profile.id);
