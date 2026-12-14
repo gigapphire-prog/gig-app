@@ -5,6 +5,7 @@ import {
   applyProviderEvent,
   currentSubscription,
   ensureTrial,
+  hasUsedTrial,
   isEnded,
 } from '../../shared/subscriptions.ts';
 import { getSubscription, stripeRequest } from '../../shared/stripe.ts';
@@ -32,6 +33,7 @@ export default async function (req) {
         access: accessFor(subscription, settings, subscription?.owner_type || ownerType),
         settings,
         owner_type: subscription?.owner_type || ownerType,
+        trial_used: await hasUsedTrial(base44, user),
       });
     }
 

@@ -154,7 +154,7 @@ export default function WorkerProfileEdit() {
   };
 
   const subscription = subInfo?.subscription || null;
-  const trialUsed = Boolean(subscription?.trial_started_at);
+  const trialUsed = Boolean(subInfo?.trial_used) || Boolean(subscription?.trial_started_at);
 
   const subscribe = async () => {
     setSubBusy(true);

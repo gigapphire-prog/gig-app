@@ -156,7 +156,29 @@ export async function syncProfile(base44, userId, ownerType, status) {
   }
 }
 
-// One free trial per person: matched by user id and by email so duplicate accounts cannot re-trial.
+// The trial is recorded against the person, not against one membership record,
+// so a cancelled plan or a deleted subscription cannot unlock a second trial.
+export async function trialRecordFor(base44, userId) {
+  if (!userId) return null;
+  const rows = arr(await base44.asServiceRole.entities.TrialRecord.filter({ user_id: userId }));
+  return rows[0] || null;
+}
+
+// True once this person has ever started a GIG trial, for either plan.
+export async function hasUsedTrial(base44, user) {
+  if (!user?.id) return false;
+  if (await trialRecordFor(base44, user.id)) return true;
+  if (user.email) {
+    const byEmail = arr(await base44.asServiceRole.entities.TrialRecord.filter({ user_email: user.email }));
+    if (byEmail.length) return true;
+    const subByEmail = arr(await base44.asServiceRole.entities.Subscription.filter({ user_email: user.email }));
+    if (subByEmail.some((s) => s.trial_started_at || s.trial_used)) return true;
+  }
+  const subs = await listSubscriptions(base44, user.id);
+  return subs.some((s) => s.trial_started_at || s.trial_used);
+}
+
+// One free trial per person across the whole platform.
 export async function ensureTrial(base44, user, ownerType, settings) {
   const trialDays = Number(settings?.trial_days || TRIAL_DAYS);
   if (!trialDays || trialDays <= 0) return { error: 'Free trials are not available right now', status: 400 };
@@ -165,13 +187,7 @@ export async function ensureTrial(base44, user, ownerType, settings) {
   const live = existing.find((s) => ['trialing', 'active', 'promo'].includes(s.status) && !isEnded(s));
   if (live) return { subscription: live, existing: true };
 
-  const usedByUser = existing.some((s) => s.trial_started_at || s.trial_used);
-  let usedByEmail = false;
-  if (!usedByUser && user.email) {
-    const byEmail = arr(await base44.asServiceRole.entities.Subscription.filter({ user_email: user.email }));
-    usedByEmail = byEmail.some((s) => s.trial_started_at || s.trial_used);
-  }
-  if (usedByUser || usedByEmail) {
+  if (await hasUsedTrial(base44, user)) {
     return { error: 'The free trial has already been used on this account', status: 409 };
   }
 
@@ -193,6 +209,19 @@ export async function ensureTrial(base44, user, ownerType, settings) {
     trial_reminder_sent: false,
     cancel_at_period_end: false,
   });
+  // Permanent per-person trial ledger; it outlives the membership record.
+  try {
+    await base44.asServiceRole.entities.TrialRecord.create({
+      user_id: user.id,
+      user_email: user.email || '',
+      owner_type: ownerType,
+      started_at: now.toISOString(),
+      ends_at: trialEnd.toISOString(),
+      subscription_id: subscription.id,
+    });
+  } catch (e) {
+    console.error('ensureTrial: could not record trial ledger', e?.message);
+  }
   await syncProfile(base44, user.id, ownerType, 'trialing');
   await notify(
     base44,

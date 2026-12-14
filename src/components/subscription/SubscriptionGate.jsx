@@ -15,7 +15,7 @@ const PERKS = [
 
 export default function SubscriptionGate({ children }) {
   const { user } = useAuth();
-  const { access, settings, subscription, loading, refresh } = useSubscription();
+  const { access, settings, subscription, trialUsed, loading, refresh } = useSubscription();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -24,7 +24,7 @@ export default function SubscriptionGate({ children }) {
     ? (settings?.worker_license_price ?? 20)
     : (settings?.subscription_price ?? 14.99));
   const trialDays = Number(settings?.trial_days || 3);
-  const trialAvailable = !subscription?.trial_started_at && !subscription?.trial_used;
+  const trialAvailable = !trialUsed && !subscription?.trial_started_at && !subscription?.trial_used;
 
   const startTrial = async () => {
     setBusy(true);

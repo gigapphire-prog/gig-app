@@ -10,7 +10,7 @@ export const FALLBACK_ACCESS = {
 };
 
 export function useSubscription() {
-  const [state, setState] = useState({ subscription: null, access: FALLBACK_ACCESS, settings: null, loading: true });
+  const [state, setState] = useState({ subscription: null, access: FALLBACK_ACCESS, settings: null, trialUsed: false, loading: true });
 
   const refresh = useCallback(async () => {
     try {
@@ -20,6 +20,7 @@ export function useSubscription() {
         subscription: data.subscription || null,
         access: data.access || FALLBACK_ACCESS,
         settings: data.settings || null,
+        trialUsed: Boolean(data.trial_used),
         loading: false,
       });
       return data;

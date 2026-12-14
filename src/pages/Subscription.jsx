@@ -10,7 +10,7 @@ import { launchCheckout } from '@/lib/checkout';
 
 export default function Subscription() {
   const { user } = useAuth();
-  const { subscription, access, settings, loading, refresh } = useSubscription();
+  const { subscription, access, settings, trialUsed, loading, refresh } = useSubscription();
   const [busy, setBusy] = useState('');
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
@@ -23,7 +23,7 @@ export default function Subscription() {
   const price = Number(ownerType === 'worker'
     ? (settings?.worker_license_price ?? 20)
     : (settings?.subscription_price ?? 14.99));
-  const trialAvailable = !subscription?.trial_started_at && !subscription?.trial_used;
+  const trialAvailable = !trialUsed && !subscription?.trial_started_at && !subscription?.trial_used;
   const live = ['trialing', 'active', 'promo'].includes(subscription?.status);
 
   useEffect(() => {
