@@ -18,7 +18,7 @@ export default function AdminTrades() {
   const [error, setError] = useState('');
   const [tradeForm, setTradeForm] = useState({ name: '', description: '', requires_license: false, required_credential_label: '', service_class: 'general_labor' });
   const [city, setCity] = useState('');
-  const [areaState, setAreaState] = useState('AZ');
+  const [areaState, setAreaState] = useState('');
 
   const load = async () => {
     const [t, a] = await Promise.all([

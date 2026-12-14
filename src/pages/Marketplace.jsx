@@ -54,7 +54,7 @@ export default function Marketplace() {
       <PageHead
         eyebrow="Marketplace"
         title="Verified professionals and open work."
-        subtitle="Browse workers by trade, location and availability — or see the jobs currently open in the Phoenix metro."
+        subtitle="Browse workers by trade, location and availability, or see the jobs currently open across the country."
         actions={<Link to="/post-job" className="rounded-full bg-brand-orange px-4 py-2.5 text-[12.5px] font-semibold text-white">Post a job</Link>}
       />
 

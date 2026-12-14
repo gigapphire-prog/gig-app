@@ -90,7 +90,7 @@ export default function HowItWorks() {
             { icon: ShieldCheck, title: 'Role-based access', copy: 'Customers, workers and administrators each get a separate workspace with server-enforced permissions.' },
             { icon: FileCheck2, title: 'Trade-aware verification', copy: 'Regulated trades require approved credentials before a worker can accept that work.' },
             { icon: CreditCard, title: 'Recorded payments', copy: 'Every job total, commission and worker earning is stored against the job record.' },
-            { icon: MapPin, title: 'Local operations', copy: 'Service areas and trade categories are managed per market, starting with Phoenix.' },
+            { icon: MapPin, title: 'Local operations', copy: 'Service areas, licensing rules and trade categories are managed state by state across the United States.' },
           ].map((b) => {
             const Icon = b.icon;
             return (

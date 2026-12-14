@@ -8,7 +8,7 @@ import TradeIcon from '@/components/gig/TradeIcon';
 import StateSelect from '@/components/gig/StateSelect';
 import CompliancePanel from '@/components/gig/CompliancePanel';
 import CustomerPolicyPanel from '@/components/gig/CustomerPolicyPanel';
-import { AZ_CITIES, SCHEDULE_OPTIONS, isoForSchedule, money, formatTime } from '@/lib/gig';
+import { CITY_SUGGESTIONS, SCHEDULE_OPTIONS, isoForSchedule, money, formatTime } from '@/lib/gig';
 import { stateName } from '@/lib/states';
 import { AUTO_SERVICES } from '@/lib/automotive';
 
@@ -29,7 +29,7 @@ export default function PostJob() {
   const [checking, setChecking] = useState(false);
   const [accepted, setAccepted] = useState(false);
   const [form, setForm] = useState({
-    title: '', trade: '', auto_service: '', description: '', address: '', city: '', state: 'AZ', zip: '',
+    title: '', trade: '', auto_service: '', description: '', address: '', city: '', state: '', zip: '',
     schedule_option: 'future', preferred_date: isoForSchedule('future'), preferred_time: '09:00',
     duration_hours: 2, budget: '', urgency: 'scheduled', required_skills: '', instructions: '',
     permit_required: false, permit_number: '', permit_authority: '',
@@ -171,6 +171,9 @@ export default function PostJob() {
         policy_snapshot: policySnapshot,
       })));
 
+      // Let verified workers whose trade and states match know about the new job.
+      base44.functions.invoke('notifyJobPosted', { job_id: job.id }).catch(() => {});
+
       if (workerId) {
         const res = await base44.functions.invoke('claimJob', { action: 'book', job_id: job.id, worker_id: workerId });
         if (res.data?.error) {
@@ -295,7 +298,7 @@ export default function PostJob() {
                   <label className="text-[12px] font-medium text-brand-ink/60">City or local jurisdiction</label>
                   <input required value={form.city} onChange={(e) => update('city', e.target.value)} list="gig-city-suggestions" placeholder="City" className="mt-1 h-11 w-full rounded-lg border border-black/10 px-3 text-[13px] outline-none focus:border-brand-orange" />
                   <datalist id="gig-city-suggestions">
-                    {AZ_CITIES.map((c) => <option key={c} value={c} />)}
+                    {CITY_SUGGESTIONS.map((c) => <option key={c} value={c} />)}
                   </datalist>
                 </div>
                 <div>

@@ -1,6 +1,5 @@
 // Shared server helpers for GIG marketplace functions.
 export const DEFAULT_SETTINGS = {
-  commission_rate: 20,
   general_labor_commission_rate: 10,
   licensed_commission_rate: 0,
   worker_license_price: 20,
@@ -39,7 +38,7 @@ async function resolveEmail(base44, userId, email) {
 }
 
 // Public app address used in outbound email links.
-const APP_URL = 'https://momentum-app-copy-copy-ab7092a9.base44.app';
+const APP_URL = 'https://gig-app.base44.app';
 
 export async function notify(base44, userId, type, title, body, link, email, template) {
   if (!userId && !email) return;
@@ -178,12 +177,6 @@ const ACTIVE_SUBSCRIPTION_STATES = ['active', 'promo', 'trialing'];
 
 export function subscriptionIsActive(worker) {
   return ACTIVE_SUBSCRIPTION_STATES.includes(worker?.subscription_status);
-}
-
-// A subscribed worker pays 0% commission; everyone else pays the platform rate.
-export function commissionRateFor(settings, worker) {
-  const base = Number(settings?.commission_rate ?? 20);
-  return subscriptionIsActive(worker) ? 0 : base;
 }
 
 export async function recordAgreement(base44, { user, role, type, job, policySnapshot, version }) {

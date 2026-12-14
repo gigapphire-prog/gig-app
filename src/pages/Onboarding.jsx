@@ -7,7 +7,7 @@ import { useAuth } from '@/lib/AuthContext';
 export default function Onboarding() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ account_type: 'customer', phone: '', city: 'Phoenix', zip: '', full_name: '' });
+  const [form, setForm] = useState({ account_type: 'customer', phone: '', city: '', zip: '', full_name: '' });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -18,7 +18,7 @@ export default function Onboarding() {
     const next = {
       account_type: user.account_type || draft?.account_type || 'customer',
       phone: user.phone || draft?.phone || '',
-      city: user.city || draft?.city || 'Phoenix',
+      city: user.city || draft?.city || '',
       zip: user.zip || draft?.zip || '',
       full_name: user.full_name || draft?.full_name || '',
     };

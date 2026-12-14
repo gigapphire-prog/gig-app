@@ -2,8 +2,18 @@ export const TRADES = [
   'HVAC', 'Plumbing', 'Roofing', 'Drywall', 'Electrical', 'Automotive', 'General Labor',
 ];
 
-export const AZ_CITIES = [
-  'Phoenix', 'Glendale', 'Avondale', 'Goodyear', 'Buckeye', 'Tempe', 'Mesa', 'Scottsdale', 'Chandler', 'Gilbert',
+// Nationwide city suggestions. Every city and ZIP stays free text.
+export const CITY_SUGGESTIONS = [
+  'New York', 'Los Angeles', 'Chicago', 'Houston', 'Phoenix', 'Philadelphia', 'San Antonio', 'San Diego',
+  'Dallas', 'San Jose', 'Austin', 'Jacksonville', 'Fort Worth', 'Columbus', 'Charlotte', 'Indianapolis',
+  'San Francisco', 'Seattle', 'Denver', 'Washington', 'Boston', 'El Paso', 'Nashville', 'Detroit',
+  'Oklahoma City', 'Portland', 'Las Vegas', 'Memphis', 'Louisville', 'Baltimore', 'Milwaukee', 'Albuquerque',
+  'Tucson', 'Fresno', 'Sacramento', 'Kansas City', 'Mesa', 'Atlanta', 'Omaha', 'Colorado Springs',
+  'Raleigh', 'Miami', 'Long Beach', 'Virginia Beach', 'Oakland', 'Minneapolis', 'Tulsa', 'Tampa',
+  'Arlington', 'New Orleans', 'Salt Lake City', 'Boise', 'Des Moines', 'Little Rock', 'Birmingham',
+  'Richmond', 'Orlando', 'Pittsburgh', 'Cincinnati', 'St. Louis', 'Cleveland', 'Buffalo', 'Hartford',
+  'Providence', 'Manchester', 'Charleston', 'Savannah', 'Baton Rouge', 'Jackson', 'Sioux Falls',
+  'Billings', 'Fargo', 'Cheyenne', 'Anchorage', 'Honolulu',
 ];
 
 export const STATUS_LABELS = {

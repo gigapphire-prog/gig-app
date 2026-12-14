@@ -129,14 +129,14 @@ export default function Landing() {
             className="relative"
           >
             <div className="relative overflow-hidden rounded-[22px] border border-black/10 bg-brand-mist shadow-[0_40px_80px_-50px_rgba(0,0,0,0.55)]">
-              <img src={HERO_IMG} alt="HVAC technician on a Phoenix rooftop" className="h-[400px] w-full object-cover sm:h-[470px]" />
+              <img src={HERO_IMG} alt="HVAC technician on a rooftop" className="h-[400px] w-full object-cover sm:h-[470px]" />
               <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/70 to-transparent" />
               <div className="absolute bottom-5 left-5 right-5 flex items-end justify-between gap-3 text-white">
                 <div>
                   <p className="eyebrow text-[9.5px] text-white/70">Live marketplace</p>
                   <p className="mt-1 font-display text-lg font-extrabold leading-tight">Same-day jobs,<br />verified workers.</p>
                 </div>
-                <span className="rounded-full bg-white/15 px-3 py-1.5 text-[11px] font-semibold backdrop-blur">Phoenix metro</span>
+                <span className="rounded-full bg-white/15 px-3 py-1.5 text-[11px] font-semibold backdrop-blur">Nationwide</span>
               </div>
             </div>
             <motion.div
@@ -272,7 +272,7 @@ export default function Landing() {
       <section className="border-y border-black/10 bg-white py-16 sm:py-20">
         <div className="container-gig grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
           <div className="relative overflow-hidden rounded-2xl">
-            <img src={CREW_IMG} alt="Skilled trades crew in Arizona" className="h-[320px] w-full object-cover sm:h-[420px]" />
+            <img src={CREW_IMG} alt="Skilled trades crew on a job site" className="h-[320px] w-full object-cover sm:h-[420px]" />
             <div className="absolute bottom-4 left-4 rounded-lg bg-white/95 px-4 py-3 shadow-lg backdrop-blur">
               <p className="text-[12px] font-semibold text-brand-black">Built for the trades</p>
               <p className="text-[11px] text-brand-ink/55">Real work. Real verification. Real payments.</p>
@@ -290,7 +290,7 @@ export default function Landing() {
                 { icon: CreditCard, title: 'Payments in one place', copy: 'Job amounts, platform commission and worker earnings are recorded on every completed job.' },
                 { icon: Star, title: 'Two-sided reviews', copy: 'Customers and workers rate each other after completion, building accountability both ways.' },
                 { icon: CalendarCheck, title: 'No double bookings', copy: 'A booking is assigned to exactly one worker. Other applicants are notified when it is taken.' },
-                { icon: MapPin, title: 'Local by design', copy: 'Trade categories and service areas are managed per market, starting with the Phoenix metro.' },
+                { icon: MapPin, title: 'Local by design', copy: 'Trade categories, licensing rules and service areas are managed state by state across all 50 states.' },
               ].map((b) => {
                 const Icon = b.icon;
                 return (

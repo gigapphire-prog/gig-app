@@ -17,7 +17,7 @@ export default async function (req) {
     if (body.urgency) jobs = jobs.filter((j) => j.urgency === body.urgency);
     if (body.zip) jobs = jobs.filter((j) => String(j.zip || '').startsWith(String(body.zip)));
     if (body.city) jobs = jobs.filter((j) => String(j.city || '').toLowerCase().includes(String(body.city).toLowerCase()));
-    if (body.state) jobs = jobs.filter((j) => String(j.state || 'AZ').toUpperCase() === String(body.state).toUpperCase());
+    if (body.state) jobs = jobs.filter((j) => String(j.state || '').toUpperCase() === String(body.state).toUpperCase());
     if (body.min_budget) jobs = jobs.filter((j) => Number(j.budget || 0) >= Number(body.min_budget));
     if (body.max_budget) jobs = jobs.filter((j) => Number(j.budget || 0) <= Number(body.max_budget));
     if (body.q) {
@@ -41,7 +41,7 @@ export default async function (req) {
     states.forEach((s) => { approvedTrades[String(s.state_abbr || '').toUpperCase()] = s.approved_trade_categories || []; });
 
     jobs = jobs.filter((j) => {
-      const abbr = String(j.state || 'AZ').toUpperCase();
+      const abbr = String(j.state || '').toUpperCase();
       if (!approvedStates.has(abbr)) return false;
       if (!(approvedTrades[abbr] || []).includes(j.trade)) return false;
       if (workerProfile && !workerCoversState(workerProfile, abbr)) return false;
@@ -54,7 +54,7 @@ export default async function (req) {
       trade: j.trade,
       description: j.description,
       city: j.city,
-      state: j.state || 'AZ',
+      state: j.state || '',
       state_name: j.state_name || '',
       zip: j.zip,
       preferred_date: j.preferred_date,

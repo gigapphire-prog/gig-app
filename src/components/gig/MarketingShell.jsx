@@ -117,7 +117,7 @@ export default function MarketingShell({ children }) {
             <div>
               <Logo dark />
               <p className="mt-4 max-w-[240px] text-[13px] leading-relaxed text-white/55">
-                Skilled labor, on demand. Connecting Arizona's trades professionals with the people who need them.
+                Skilled labor, on demand. Connecting trades professionals with the people who need them across the United States.
               </p>
               <p className="mt-5 font-display text-sm font-extrabold tracking-tight text-brand-orange">
                 WORK TODAY. GET PAID TODAY.
@@ -152,8 +152,8 @@ export default function MarketingShell({ children }) {
             </div>
           </div>
           <div className="mt-12 flex flex-col gap-3 border-t border-white/10 pt-6 text-[12px] text-white/40 sm:flex-row sm:items-center sm:justify-between">
-            <p>© {new Date().getFullYear()} GIG. Arizona marketplace. All rights reserved.</p>
-            <p>Phoenix · Glendale · Avondale · Goodyear · Buckeye · Tempe · Mesa · Scottsdale · Chandler · Gilbert</p>
+            <p>© {new Date().getFullYear()} GIG. Nationwide marketplace. All rights reserved.</p>
+            <p>50 states · Licensed trades · General labor · Verified workers</p>
           </div>
         </div>
       </footer>

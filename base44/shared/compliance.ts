@@ -370,7 +370,7 @@ export async function workerCredentialCheck(base44, workerId, trade, stateAbbr, 
 
 // Full gate used before any booking, application or claim.
 export async function gateJobForWorker(base44, job, worker) {
-  const compliance = await evaluateCompliance(base44, { state: job.state || 'AZ', trade: job.trade, city: job.city });
+  const compliance = await evaluateCompliance(base44, { state: job.state, trade: job.trade, city: job.city });
   if (!compliance.allowed) {
     return { ok: false, error: compliance.reason, compliance };
   }

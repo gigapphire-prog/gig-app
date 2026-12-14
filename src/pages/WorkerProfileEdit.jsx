@@ -7,7 +7,7 @@ import PageHead from '@/components/gig/PageHead';
 import StatusBadge from '@/components/gig/StatusBadge';
 import StateSelect from '@/components/gig/StateSelect';
 import StateMultiSelect from '@/components/gig/StateMultiSelect';
-import { AZ_CITIES, money, formatDate } from '@/lib/gig';
+import { CITY_SUGGESTIONS, money, formatDate } from '@/lib/gig';
 import { stateName } from '@/lib/states';
 
 export default function WorkerProfileEdit() {
@@ -17,7 +17,7 @@ export default function WorkerProfileEdit() {
   const [trades, setTrades] = useState([]);
   const [settings, setSettings] = useState(null);
   const [form, setForm] = useState({
-    full_name: '', photo_url: '', headline: '', bio: '', city: '', state: 'AZ', service_states: [], zip: '', service_radius: 25,
+    full_name: '', photo_url: '', headline: '', bio: '', city: '', state: '', service_states: [], zip: '', service_radius: 25,
     trades: [], skills: '', years_experience: '', hourly_rate: '', pricing_type: 'hourly',
     accepts_same_day: true, accepts_advance: true,
   });
@@ -49,8 +49,8 @@ export default function WorkerProfileEdit() {
           headline: prof.headline || '',
           bio: prof.bio || '',
           city: prof.city || user.city || '',
-          state: prof.state || 'AZ',
-          service_states: prof.service_states || (prof.state ? [prof.state] : ['AZ']),
+          state: prof.state || '',
+          service_states: prof.service_states || (prof.state ? [prof.state] : []),
           zip: prof.zip || user.zip || '',
           service_radius: prof.service_radius || 25,
           trades: prof.trades || [],
@@ -240,7 +240,7 @@ export default function WorkerProfileEdit() {
               <label className="text-[12px] font-medium text-brand-ink/60">City</label>
               <input value={form.city} onChange={(e) => update('city', e.target.value)} list="worker-city-suggestions" placeholder="City" className="mt-1 h-11 w-full rounded-lg border border-black/10 px-3 text-[13px] outline-none focus:border-brand-orange" />
               <datalist id="worker-city-suggestions">
-                {AZ_CITIES.map((c) => <option key={c} value={c} />)}
+                {CITY_SUGGESTIONS.map((c) => <option key={c} value={c} />)}
               </datalist>
             </div>
             <div>

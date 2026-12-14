@@ -5,7 +5,7 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import PageHead from '@/components/gig/PageHead';
 import StatusBadge from '@/components/gig/StatusBadge';
-import { AZ_CITIES } from '@/lib/gig';
+import { CITY_SUGGESTIONS } from '@/lib/gig';
 
 export default function AccountSettings() {
   const { user, logout } = useAuth();
@@ -123,10 +123,10 @@ export default function AccountSettings() {
             </div>
             <div>
               <label className="text-[12px] font-medium text-brand-ink/60">City</label>
-              <select value={form.city} onChange={(e) => update('city', e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-black/10 bg-white px-3 text-[13px] outline-none focus:border-brand-orange">
-                <option value="">Select a city</option>
-                {AZ_CITIES.map((c) => <option key={c}>{c}</option>)}
-              </select>
+              <input value={form.city} onChange={(e) => update('city', e.target.value)} list="account-city-suggestions" placeholder="City" className="mt-1 h-11 w-full rounded-lg border border-black/10 px-3 text-[13px] outline-none focus:border-brand-orange" />
+              <datalist id="account-city-suggestions">
+                {CITY_SUGGESTIONS.map((c) => <option key={c} value={c} />)}
+              </datalist>
             </div>
             <div>
               <label className="text-[12px] font-medium text-brand-ink/60">ZIP code</label>

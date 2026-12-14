@@ -22,7 +22,7 @@ export default function BookingRequestForm({ onCreated }) {
   const [duration, setDuration] = useState(2);
   const [slots, setSlots] = useState([]);
   const [startTime, setStartTime] = useState('');
-  const [form, setForm] = useState({ address: '', city: '', state: 'AZ', zip: '', description: '', notes: '' });
+  const [form, setForm] = useState({ address: '', city: '', state: '', zip: '', description: '', notes: '' });
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -67,6 +67,7 @@ export default function BookingRequestForm({ onCreated }) {
     setBusy(true);
     setError('');
     setDone(null);
+    if (!form.state) { setError('Choose the state where the work happens.'); setBusy(false); return; }
     try {
       const res = await base44.functions.invoke('bookingOps', {
         action: 'create',

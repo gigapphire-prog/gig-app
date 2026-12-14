@@ -9,7 +9,7 @@ export default function Register() {
   const { user } = useAuth();
   const [form, setForm] = useState({
     full_name: '', email: '', phone: '', password: '', account_type: params.get('type') === 'worker' ? 'worker' : 'customer',
-    city: 'Phoenix', zip: '', accepted: false,
+    city: '', zip: '', accepted: false,
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
