@@ -31,7 +31,7 @@ export default function WorkerCard({ worker, footer }) {
         ))}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] text-brand-ink/55">
-        <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {worker.city || 'Arizona'}</span>
+        <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {worker.city || worker.state_name || 'Location not set'}</span>
         <span className="inline-flex items-center gap-1"><Briefcase className="h-3.5 w-3.5" /> {worker.completed_jobs || 0} jobs</span>
         {worker.years_experience ? <span>{worker.years_experience} yrs exp</span> : null}
       </div>

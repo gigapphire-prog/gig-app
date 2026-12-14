@@ -6,6 +6,7 @@ import PageHead from '@/components/gig/PageHead';
 import WorkerCard from '@/components/gig/WorkerCard';
 import JobCard from '@/components/gig/JobCard';
 import EmptyState from '@/components/gig/EmptyState';
+import { US_STATES } from '@/lib/states';
 
 export default function Marketplace() {
   const [params] = useSearchParams();
@@ -14,7 +15,7 @@ export default function Marketplace() {
   const [workers, setWorkers] = useState([]);
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [filters, setFilters] = useState({ trade: params.get('trade') || '', q: '', zip: '', same_day: false, max_rate: '' });
+  const [filters, setFilters] = useState({ trade: params.get('trade') || '', state: params.get('state') || '', q: '', zip: '', same_day: false, max_rate: '' });
 
   useEffect(() => {
     base44.entities.TradeCategory.filter({ active: true }, { sort: 'sort_order' }).then((page) => setTrades(page.items || []));
@@ -27,6 +28,7 @@ export default function Marketplace() {
       if (tab === 'workers') {
         const res = await base44.functions.invoke('browseWorkers', {
           trade: filters.trade || undefined,
+          state: filters.state || undefined,
           q: filters.q || undefined,
           zip: filters.zip || undefined,
           same_day: filters.same_day || undefined,
@@ -36,6 +38,7 @@ export default function Marketplace() {
       } else {
         const res = await base44.functions.invoke('browseJobs', {
           trade: filters.trade || undefined,
+          state: filters.state || undefined,
           q: filters.q || undefined,
           zip: filters.zip || undefined,
         });
@@ -68,7 +71,7 @@ export default function Marketplace() {
       </div>
 
       <div className="mt-4 rounded-xl border border-black/10 bg-white p-4">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <div className="relative sm:col-span-2 lg:col-span-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-ink/30" />
             <input value={filters.q} onChange={(e) => update('q', e.target.value)} placeholder={tab === 'workers' ? 'Search name or skill' : 'Search job title'} className="h-10 w-full rounded-lg border border-black/10 pl-9 pr-3 text-[12.5px] outline-none focus:border-brand-orange" />
@@ -76,6 +79,10 @@ export default function Marketplace() {
           <select value={filters.trade} onChange={(e) => update('trade', e.target.value)} className="h-10 rounded-lg border border-black/10 bg-white px-3 text-[12.5px] outline-none focus:border-brand-orange">
             <option value="">All trades</option>
             {trades.map((t) => <option key={t.id} value={t.name}>{t.name}</option>)}
+          </select>
+          <select value={filters.state} onChange={(e) => update('state', e.target.value)} className="h-10 rounded-lg border border-black/10 bg-white px-3 text-[12.5px] outline-none focus:border-brand-orange">
+            <option value="">All states</option>
+            {US_STATES.map((s) => <option key={s.abbr} value={s.abbr}>{s.name}</option>)}
           </select>
           <input value={filters.zip} onChange={(e) => update('zip', e.target.value)} placeholder="ZIP code" className="h-10 rounded-lg border border-black/10 px-3 text-[12.5px] outline-none focus:border-brand-orange" />
           {tab === 'workers' ? (

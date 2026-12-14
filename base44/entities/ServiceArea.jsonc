@@ -6,8 +6,7 @@
       "type": "string"
     },
     "state": {
-      "type": "string",
-      "default": "AZ"
+      "type": "string"
     },
     "state_name": {
       "type": "string"

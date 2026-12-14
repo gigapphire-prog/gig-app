@@ -53,7 +53,7 @@ export default function RegionForm({ value, onSave, onCancel, saving }) {
         </div>
         <div>
           <label className="text-[11.5px] font-medium text-brand-ink/60">City</label>
-          <input value={form.city} onChange={(e) => update('city', e.target.value)} placeholder="e.g. Phoenix" className="mt-1 h-10 w-full rounded-lg border border-black/10 px-3 text-[12.5px] outline-none focus:border-brand-orange" />
+          <input value={form.city} onChange={(e) => update('city', e.target.value)} placeholder="City" className="mt-1 h-10 w-full rounded-lg border border-black/10 px-3 text-[12.5px] outline-none focus:border-brand-orange" />
         </div>
         <div>
           <label className="text-[11.5px] font-medium text-brand-ink/60">ZIP code</label>

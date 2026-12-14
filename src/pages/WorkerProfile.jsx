@@ -98,7 +98,7 @@ export default function WorkerProfile() {
             <div><p className="text-[10.5px] uppercase tracking-wider text-brand-ink/40">Rate</p><p className="mt-1 font-display text-lg font-extrabold">{money(worker.hourly_rate)}<span className="text-[11px] font-medium text-brand-ink/45">/{worker.pricing_type === 'job' ? 'job' : 'hr'}</span></p></div>
             <div><p className="text-[10.5px] uppercase tracking-wider text-brand-ink/40">Completed jobs</p><p className="mt-1 font-display text-lg font-extrabold">{worker.completed_jobs || 0}</p></div>
             <div><p className="text-[10.5px] uppercase tracking-wider text-brand-ink/40">Experience</p><p className="mt-1 font-display text-lg font-extrabold">{worker.years_experience || 0} yrs</p></div>
-            <div><p className="text-[10.5px] uppercase tracking-wider text-brand-ink/40">Service area</p><p className="mt-1 text-[13px] font-semibold">{worker.city || 'Arizona'} · {worker.service_radius || 25} mi</p></div>
+            <div><p className="text-[10.5px] uppercase tracking-wider text-brand-ink/40">Service area</p><p className="mt-1 text-[13px] font-semibold">{worker.city || worker.state_name || 'Not set'} · {worker.service_radius || 25} mi</p></div>
           </div>
 
           <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-black/5 pt-4">
