@@ -33,12 +33,24 @@ export default async function (req) {
       return check.allowed ? null : check.message;
     };
 
+    // The customer hiring licensed work needs their own membership.
+    const customerMembershipGate = async () => {
+      if (!requiresMembership(serviceClass)) return null;
+      const check = await membershipCheck(base44, job.customer_id, 'customer', await getSettings(base44));
+      return check.allowed ? null : check.message;
+    };
+
     if (action === 'select') {
       if (job.customer_id !== user.id && user.role !== 'admin') {
         return Response.json({ error: 'Only the job owner can select a worker' }, { status: 403 });
       }
       if (job.assigned_worker_id) return Response.json({ error: 'This job already has a worker' }, { status: 409 });
       if (!body.application_id) return Response.json({ error: 'application_id is required' }, { status: 400 });
+
+      if (user.role !== 'admin') {
+        const customerDenied = await customerMembershipGate();
+        if (customerDenied) return Response.json({ error: customerDenied, membership_required: true }, { status: 403 });
+      }
 
       const application = await base44.asServiceRole.entities.JobApplication.get(body.application_id)
         .catch((e) => (e.status === 404 ? null : Promise.reject(e)));
@@ -116,6 +128,11 @@ export default async function (req) {
       }
       if (job.assigned_worker_id) return Response.json({ error: 'This job already has a worker' }, { status: 409 });
       if (!body.worker_id) return Response.json({ error: 'worker_id is required' }, { status: 400 });
+
+      if (user.role !== 'admin') {
+        const customerDenied = await customerMembershipGate();
+        if (customerDenied) return Response.json({ error: customerDenied, membership_required: true }, { status: 403 });
+      }
 
       const worker = await base44.asServiceRole.entities.WorkerProfile.get(body.worker_id)
         .catch((e) => (e.status === 404 ? null : Promise.reject(e)));

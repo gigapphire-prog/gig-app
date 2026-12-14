@@ -2,7 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { notify, getSettings } from '../../shared/gig.ts';
 import { evaluateCompliance, getStateProfile } from '../../shared/compliance.ts';
 import { bookability } from '../../shared/reliability.ts';
-import { accessFor, currentSubscription } from '../../shared/subscriptions.ts';
+import { serviceClassFor, requiresMembership, membershipCheck } from '../../shared/pricing.ts';
 import {
   cancellationMoney,
   cancellationTier,
@@ -74,10 +74,14 @@ export default async function (req) {
     }
 
     if (action === 'create') {
-      if (!isAdmin) {
-        const access = accessFor(await currentSubscription(base44, user.id), settings);
-        if (!access.allowed) {
-          return Response.json({ error: 'An active trial or membership is required to book a service', access }, { status: 402 });
+      const trade = String(body.service_category || '').trim();
+      if (!trade) return Response.json({ error: 'Choose a service category' }, { status: 400 });
+
+      // General labor stays free for customers; licensed work needs the customer membership.
+      if (!isAdmin && requiresMembership(await serviceClassFor(base44, trade))) {
+        const membership = await membershipCheck(base44, user.id, 'customer', settings);
+        if (!membership.allowed) {
+          return Response.json({ error: membership.message, membership_required: true }, { status: 402 });
         }
       }
 
@@ -115,8 +119,6 @@ export default async function (req) {
         return Response.json({ error: 'You cannot book yourself' }, { status: 400 });
       }
 
-      const trade = String(body.service_category || '').trim();
-      if (!trade) return Response.json({ error: 'Choose a service category' }, { status: 400 });
       if (!(workerProfile.trades || []).includes(trade)) {
         return Response.json({ error: `This worker does not offer ${trade}` }, { status: 400 });
       }
