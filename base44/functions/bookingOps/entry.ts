@@ -1,6 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { notify, getSettings } from '../../shared/gig.ts';
-import { getStateProfile, getTradeRule } from '../../shared/compliance.ts';
+import { evaluateCompliance, getStateProfile } from '../../shared/compliance.ts';
 import { bookability } from '../../shared/reliability.ts';
 import { accessFor, currentSubscription } from '../../shared/subscriptions.ts';
 import {
@@ -121,14 +121,10 @@ export default async function (req) {
         return Response.json({ error: `This worker does not offer ${trade}` }, { status: 400 });
       }
 
-      const resolved = await getStateProfile(base44, body.state);
-      const stateProfile = resolved?.profile;
-      if (!stateProfile || stateProfile.operational_status !== 'approved') {
-        return Response.json({ error: 'GIG is not accepting bookings in this state yet' }, { status: 403 });
-      }
-      const tradeRule = await getTradeRule(base44, stateProfile.state_abbr, trade);
-      if (!tradeRule || tradeRule.approval_status !== 'approved') {
-        return Response.json({ error: `${trade} is not yet approved in ${stateProfile.state_name}` }, { status: 403 });
+      // Nationwide: general labor clears everywhere, regulated trades follow that state's rules.
+      const compliance = await evaluateCompliance(base44, { state: body.state, trade, city: body.city });
+      if (!compliance.allowed) {
+        return Response.json({ error: compliance.reason, compliance }, { status: 403 });
       }
 
       const duration = Number(body.duration_hours) || 2;

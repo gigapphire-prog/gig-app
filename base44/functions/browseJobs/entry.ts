@@ -33,17 +33,17 @@ export default async function (req) {
       appliedJobIds = (Array.isArray(apps) ? apps : (apps?.items || [])).map((a) => a.job_id);
     }
 
-    // Only surface work in states and trades an administrator has approved.
+    // Nationwide: hide only states or trades an administrator has shut down.
     const stateRows = await base44.asServiceRole.entities.StateCompliance.list('-created_date', 200);
     const states = Array.isArray(stateRows) ? stateRows : (stateRows?.items || []);
-    const approvedStates = new Set(states.filter((s) => s.operational_status === 'approved').map((s) => String(s.state_abbr || '').toUpperCase()));
-    const approvedTrades = {};
-    states.forEach((s) => { approvedTrades[String(s.state_abbr || '').toUpperCase()] = s.approved_trade_categories || []; });
+    const profileByState = {};
+    states.forEach((s) => { profileByState[String(s.state_abbr || '').toUpperCase()] = s; });
 
     jobs = jobs.filter((j) => {
       const abbr = String(j.state || '').toUpperCase();
-      if (!approvedStates.has(abbr)) return false;
-      if (!(approvedTrades[abbr] || []).includes(j.trade)) return false;
+      const profile = profileByState[abbr];
+      if (profile?.operational_status === 'disabled') return false;
+      if (profile?.operational_status === 'restricted' && !(profile.approved_trade_categories || []).includes(j.trade)) return false;
       if (workerProfile && !workerCoversState(workerProfile, abbr)) return false;
       return true;
     });

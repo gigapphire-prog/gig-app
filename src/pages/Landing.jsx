@@ -61,7 +61,7 @@ const FAQS = [
   },
   {
     q: 'Which areas does GIG serve?',
-    a: 'GIG is built for all 50 states. Each state has its own compliance profile covering contractor licensing, insurance, tax and consumer protection rules. Bookings open in a state only after GIG has reviewed and approved those requirements, so availability varies by state and trade.',
+    a: 'GIG operates in all 50 states. General labor can be posted and booked nationwide. Licensed trades follow the licensing, insurance and consumer protection rules recorded for that state, and a worker must hold an approved credential for the state where the work happens.',
   },
 ];
 

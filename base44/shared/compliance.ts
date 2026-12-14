@@ -1,5 +1,6 @@
 // Shared nationwide compliance helpers for GIG marketplace functions.
 import { autoJobGate, automotiveSnapshot } from './automotive.ts';
+import { serviceClassFor } from './pricing.ts';
 
 export const US_STATES = [
   { abbr: 'AL', name: 'Alabama' },
@@ -233,52 +234,60 @@ export async function evaluateCompliance(base44, { state, trade, city }) {
   }
 
   const { profile } = await getStateProfile(base44, resolved.abbr);
+  const policies = profile ? resolvePolicies(profile, null) : null;
+
+  if (!trade) {
+    return { ...base, status: profile?.operational_status || 'unverified', reason: 'Choose a trade category to check compliance.', profile, policies };
+  }
+
+  // General labor is unregulated, so it is open in every state.
+  const serviceClass = await serviceClassFor(base44, trade);
+  const regulated = serviceClass === 'licensed' || serviceClass === 'restricted';
+
+  if (!regulated) {
+    return {
+      ...base,
+      allowed: true,
+      status: profile?.operational_status || 'general_labor',
+      profile,
+      policies,
+      reason: `General labor is open nationwide in ${resolved.name}.`,
+    };
+  }
+
   if (!profile) {
     return {
       ...base,
-      status: 'not_configured',
-      reason: `${resolved.name} does not have a compliance profile yet. A GIG administrator must complete legal review before bookings open there.`,
+      allowed: true,
+      status: 'no_state_profile',
+      policies: null,
+      reason: `${resolved.name} has no recorded rules yet. ${trade} requires an approved worker credential for that state.`,
     };
   }
 
-  const status = profile.operational_status || 'pending_legal_review';
-  if (status !== 'approved') {
+  if (profile.operational_status === 'disabled') {
     return {
       ...base,
-      status,
-      reason: `${resolved.name} is ${statusLabel(status)}. Bookings are paused there until a GIG administrator approves the state.`,
+      status: 'disabled',
       profile,
-      policies: resolvePolicies(profile, null),
+      policies,
+      reason: `${resolved.name} is Disabled for GIG bookings.`,
     };
-  }
-
-  if (!isVerified(profile)) {
-    return {
-      ...base,
-      status: 'pending_legal_review',
-      reason: `${resolved.name}'s requirements are ${verificationLabel(profile.verification_status)}. Bookings stay paused until an administrator records the legal verification.`,
-      profile,
-      policies: resolvePolicies(profile, null),
-    };
-  }
-
-  if (!trade) {
-    return { ...base, status, reason: 'Choose a trade category to check compliance.', profile, policies: resolvePolicies(profile, null) };
   }
 
   const approvedTrades = profile.approved_trade_categories || [];
-  if (!approvedTrades.includes(trade)) {
+  if (profile.operational_status === 'restricted' && !approvedTrades.includes(trade)) {
     return {
       ...base,
-      status,
-      reason: `${trade} is not approved for GIG bookings in ${resolved.name}. Choose another trade or contact GIG support.`,
+      status: 'restricted',
       profile,
-      policies: resolvePolicies(profile, null),
+      policies,
+      reason: `${resolved.name} is Restricted and ${trade} is not on its approved trade list.`,
     };
   }
 
   const rule = await getTradeRule(base44, resolved.abbr, trade);
-  if (rule && rule.approval_status !== 'approved') {
+  if (rule && ['disabled', 'restricted'].includes(rule.approval_status)) {
     return {
       ...base,
       status: rule.approval_status,
@@ -289,26 +298,18 @@ export async function evaluateCompliance(base44, { state, trade, city }) {
     };
   }
 
-  if (rule && rule.verification_status && !['verified', 'approved'].includes(rule.verification_status)) {
-    return {
-      ...base,
-      status: 'pending_approval',
-      rule,
-      profile,
-      policies: resolvePolicies(profile, rule),
-      reason: `${trade} requirements for ${resolved.name} are ${verificationLabel(rule.verification_status)}. Bookings for this trade stay paused until the rule is verified.`,
-    };
-  }
-
   const licenseForAll = await licenseRequiredForAllTrades(base44);
+  const reviewNote = profile.operational_status === 'approved' && isVerified(profile)
+    ? ''
+    : ` ${resolved.name} is still under GIG review, so ${trade} eligibility rests on the worker's approved credential for that state.`;
   return {
     ...base,
     allowed: true,
-    status: 'approved',
+    status: profile.operational_status || 'unverified',
     rule,
     profile,
     policies: resolvePolicies(profile, rule),
-    reason: `Cleared for ${trade} in ${resolved.name}.`,
+    reason: `Cleared for ${trade} in ${resolved.name}.${reviewNote}`,
     requirements: {
       license: Boolean(rule?.license_required) || licenseForAll,
       certification: Boolean(rule?.certification_required),
