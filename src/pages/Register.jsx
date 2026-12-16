@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Check, Loader2, Briefcase, HardHat } from 'lucide-react';
+import { Loader2, Briefcase, HardHat } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
+import VerifyCodeStep from '@/components/auth/VerifyCodeStep';
 
 export default function Register() {
   const [params] = useSearchParams();
@@ -13,7 +14,7 @@ export default function Register() {
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [done, setDone] = useState(false);
+  const [stage, setStage] = useState('form');
 
   useEffect(() => {
     if (user) setForm((f) => ({ ...f, full_name: f.full_name || user.full_name || '', email: f.email || user.email || '' }));
@@ -38,7 +39,7 @@ export default function Register() {
         phone: form.phone,
         account_type: form.account_type,
       });
-      setDone(true);
+      setStage('verify');
     } catch (err) {
       const message = err.response?.data?.message || err.response?.data?.error || err.message || 'Could not create your account.';
       if (String(message).toLowerCase().includes('exist')) {
@@ -51,25 +52,8 @@ export default function Register() {
     }
   };
 
-  if (done) {
-    return (
-      <div className="container-gig flex min-h-[70vh] items-center justify-center py-16">
-        <div className="w-full max-w-md rounded-2xl border border-black/10 bg-white p-8 text-center">
-          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50"><Check className="h-6 w-6 text-emerald-600" /></span>
-          <h1 className="mt-4 font-display text-xl font-extrabold">Account created</h1>
-          <p className="mt-2 text-[13px] leading-relaxed text-brand-ink/55">
-            Check your email to verify your address, then sign in to finish your {form.account_type === 'worker' ? 'worker' : 'customer'} profile.
-          </p>
-          <button
-            onClick={() => base44.auth.redirectToLogin('/onboarding')}
-            className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-brand-orange px-6 py-3 text-[13px] font-semibold text-white"
-          >
-            Continue to sign in <ArrowRight className="h-4 w-4" />
-          </button>
-          <Link to="/" className="mt-3 inline-block text-[12px] font-medium text-brand-ink/50">Back to GIG</Link>
-        </div>
-      </div>
-    );
+  if (stage === 'verify') {
+    return <VerifyCodeStep email={form.email} password={form.password} accountType={form.account_type} />;
   }
 
   return (
