@@ -1,6 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import {
-  MILESTONE_JOBS, MILESTONE_MONTHS, countCompletedJobs, grantIfEligible, rewardForUser,
+  MILESTONE_JOBS, MILESTONE_MONTHS, evaluateMilestones, grantIfEligible, rewardForUser,
 } from '../../shared/milestones.ts';
 
 export default async function (req) {
@@ -9,21 +9,26 @@ export default async function (req) {
     const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
-    // Reaching the milestone grants the reward automatically, and this also
-    // backfills workers whose completed jobs already passed it.
+    // Reaching the milestone with every trade requirement met grants the reward
+    // automatically, and this also backfills workers who already qualify.
     await grantIfEligible(base44, user.id, user.email);
 
-    const completed = await countCompletedJobs(base44, user.id);
+    const evaluation = await evaluateMilestones(base44, user.id);
     const reward = await rewardForUser(base44, user.id);
     const active = Boolean(reward?.free_until && new Date(reward.free_until).getTime() > Date.now());
+    const approved = evaluation.approved_jobs;
 
     return Response.json({
       ok: true,
       target: MILESTONE_JOBS,
       months: MILESTONE_MONTHS,
-      completed_jobs: completed,
-      remaining: Math.max(0, MILESTONE_JOBS - completed),
-      progress: Math.min(100, Math.round((completed / MILESTONE_JOBS) * 100)),
+      completed_jobs: approved,
+      remaining: Math.max(0, MILESTONE_JOBS - approved),
+      progress: Math.min(100, Math.round((approved / MILESTONE_JOBS) * 100)),
+      eligible: evaluation.eligible,
+      requirements: evaluation.requirements,
+      unmet_requirements: evaluation.unmet.map((req) => req.label),
+      trades: evaluation.trades,
       reward: reward || null,
       reward_active: active,
     });

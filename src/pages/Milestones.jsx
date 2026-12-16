@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import PageHead from '@/components/gig/PageHead';
+import RequirementChecklist from '@/components/milestones/RequirementChecklist';
 import { Loader2, Trophy, Crown, Percent, CheckCircle2, Lock } from 'lucide-react';
 import { formatDate } from '@/lib/gig';
 
@@ -29,13 +30,17 @@ export default function Milestones() {
   const progress = data?.progress ?? 0;
   const active = Boolean(data?.reward_active);
   const reward = data?.reward;
+  const requirements = data?.requirements || [];
+  const unmet = data?.unmet_requirements || [];
+  const trades = data?.trades || [];
+  const reachedTarget = completed >= target;
 
   return (
     <div className="mx-auto max-w-3xl">
       <PageHead
         eyebrow="Rewards"
         title="Milestones"
-        subtitle="Complete jobs, unlock rewards. Everything below is applied to your account automatically."
+        subtitle="Finish jobs your customers approve, meet every requirement for your trades, and the rewards apply to your account automatically."
       />
 
       {loading ? (
@@ -53,20 +58,20 @@ export default function Milestones() {
                   <Trophy className="h-5 w-5" />
                 </span>
                 <div>
-                  <p className="font-display text-[16px] font-extrabold">{target} completed jobs</p>
+                  <p className="font-display text-[16px] font-extrabold">{target} completed and approved jobs</p>
                   <p className="mt-0.5 text-[12px] leading-relaxed text-brand-ink/55">
-                    Two months of both memberships free and no commission on general labor.
+                    Two months of both memberships free and no commission on general labor. Only jobs your customer approved count.
                   </p>
                 </div>
               </div>
               <span className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold ${active ? 'bg-emerald-50 text-emerald-700' : 'bg-brand-mist text-brand-ink/55'}`}>
-                {active ? 'Unlocked' : 'In progress'}
+                {active ? 'Unlocked' : reachedTarget && unmet.length ? 'Requirements pending' : 'In progress'}
               </span>
             </div>
 
             <div className="mt-5">
               <div className="flex items-baseline justify-between text-[12px]">
-                <span className="font-semibold text-brand-black">{completed} of {target} jobs</span>
+                <span className="font-semibold text-brand-black">{completed} of {target} approved jobs</span>
                 <span className="text-brand-ink/45">{Math.max(0, target - completed)} to go</span>
               </div>
               <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-brand-mist">
@@ -112,12 +117,21 @@ export default function Milestones() {
             )}
           </section>
 
+          <RequirementChecklist requirements={requirements} trades={trades} />
+
+          {reachedTarget && unmet.length > 0 && (
+            <p className="rounded-xl bg-amber-50 px-4 py-3 text-[12px] leading-relaxed text-amber-800">
+              You have the approved jobs, but the reward is held until these are met: {unmet.join('; ')}.
+            </p>
+          )}
+
           <section className="rounded-2xl border border-black/10 bg-white p-5 sm:p-6">
             <p className="font-display text-[15px] font-extrabold">How it works</p>
             <ol className="mt-3 space-y-2 text-[12.5px] leading-relaxed text-brand-ink/60">
-              <li>1. A job counts once the customer approves your completed work.</li>
-              <li>2. The reward applies by itself the moment your {target}th job is approved, with no claim step.</li>
-              <li>3. Commission goes back to the standard rate after the two months, and your memberships continue as normal.</li>
+              <li>1. Only a completed job your customer has approved counts. Bookings, open jobs and unapproved completions never count.</li>
+              <li>2. Every requirement above must be met for each trade you work in, so a nearby or high-volume record never replaces a missing credential.</li>
+              <li>3. Once you have {target} approved jobs and every requirement is met, the reward applies by itself with no claim step.</li>
+              <li>4. Commission goes back to the standard rate after the two months, and your memberships continue as normal.</li>
             </ol>
             <Link to="/available-jobs" className="mt-4 inline-flex rounded-full bg-brand-black px-4 py-2.5 text-[12px] font-semibold text-white">
               Find work
