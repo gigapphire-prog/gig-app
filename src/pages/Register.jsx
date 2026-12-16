@@ -43,7 +43,14 @@ export default function Register() {
     } catch (err) {
       const message = err.response?.data?.message || err.response?.data?.error || err.message || 'Could not create your account.';
       if (String(message).toLowerCase().includes('exist')) {
-        setError('An account with this email already exists. Sign in instead.');
+        // An account with this address already exists. If it was never verified,
+        // send a fresh code instead of dead-ending on the sign-in link.
+        try {
+          await base44.auth.resendOtp(form.email);
+          setStage('verify');
+        } catch (resendErr) {
+          setError('An account with this email already exists and is already verified. Sign in instead.');
+        }
       } else {
         setError(message);
       }
