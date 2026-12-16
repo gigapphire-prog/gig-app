@@ -45,6 +45,16 @@
     @apply border-border;
   }
 
+  /* Prevent mobile browsers from zooming in when a text field is focused:
+     iOS auto-zooms any input smaller than 16px. */
+  @media (max-width: 767px) {
+    input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']),
+    textarea,
+    select {
+      font-size: 16px !important;
+    }
+  }
+
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
