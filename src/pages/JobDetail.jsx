@@ -516,7 +516,7 @@ export default function JobDetail() {
             <p className="font-display text-[15px] font-extrabold">Payment</p>
             <div className="mt-2 space-y-1.5 text-[12px]">
               <div className="flex justify-between"><span className="text-brand-ink/55">Job total</span><span className="font-semibold">{money(job.quoted_amount || job.budget)}</span></div>
-              {job.commission_amount !== undefined && (
+              {(isWorker || isAdmin) && job.commission_amount !== undefined && (
                 <>
                   <div className="flex justify-between"><span className="text-brand-ink/55">GIG commission ({job.commission_rate}%)</span><span className="font-semibold text-brand-orange">{money(job.commission_amount)}</span></div>
                   <div className="flex justify-between border-t border-black/10 pt-1.5"><span className="text-brand-ink/55">Worker earnings</span><span className="font-semibold">{money(job.worker_earnings)}</span></div>
