@@ -14,11 +14,22 @@ description: How to rank jobs for a worker, workers for a customer, and tasks fo
 
 ## Workers for a customer
 
-1. Get the trade, city, state and budget. If they have a posted job, read it and use its trade, state, city and budget.
-2. Call browseWorkers with the trade and state.
-3. Rank: trade match, then inside the job's state, then rating and completed jobs, then reliability score, then price against the budget, then same-day availability when the job is urgent.
-4. Show at most three, each with name, trade, rating, review count, rate and one line on why they fit. Link as /worker/{id}.
-5. Say when a trade is licensed work, that the worker's credentials are checked when the job is booked, and that a customer needs an active membership for licensed trades. Link /book or /post-job as the next step.
+Priority order, highest first. Never reorder these.
+
+1. **Verified qualifications.** An approved, unexpired credential for the job's trade, in the job's state. This is a hard gate: a worker without it is never recommended, however close they are, however cheap, however well rated. browseWorkers already removes them and returns `hidden_unqualified`; when that count is above zero, tell the customer how many workers were hidden and that they lack an approved credential for that trade.
+2. **Distance from the job.** Same ZIP area first, then same city, then same state.
+3. **Availability.** Same-day takers for urgent work, then workers with availability posted.
+4. **Relevant experience.** Years in the trade and completed jobs.
+5. **Customer ratings.** Star rating, weighted by how many reviews it rests on.
+6. **Job requirements and pricing.** Rate against the budget, plus any stated requirement such as tools, licence class or timing.
+
+How to answer:
+
+1. Get the trade, city, state, budget and timing. If they have a posted job, read it and use its details.
+2. Call browseWorkers with the trade, state, city, zip, budget and same-day flag. Use its `match_score` and `match_reasons`; do not re-rank on your own hunch.
+3. Show at most three, each with name, trade, rating and review count, rate, distance cue and the one or two reasons that put them first. Link as /worker/{id}.
+4. Say that a licensed trade needs an active customer membership and that credentials are re-checked at booking. Link /book or /post-job as the next step.
+5. If nothing qualified comes back, say so plainly and name the blocker: no approved credential for that trade in that state, no one in the service area, or a budget below every rate. Offer the closest legitimate alternative, never an unqualified worker.
 
 ## Tasks for a goal
 

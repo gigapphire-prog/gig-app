@@ -13,6 +13,7 @@ export default function Marketplace() {
   const [tab, setTab] = useState('workers');
   const [trades, setTrades] = useState([]);
   const [workers, setWorkers] = useState([]);
+  const [hiddenUnqualified, setHiddenUnqualified] = useState(0);
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState({ trade: params.get('trade') || '', state: params.get('state') || '', q: '', zip: '', same_day: false, max_rate: '' });
@@ -34,7 +35,10 @@ export default function Marketplace() {
           same_day: filters.same_day || undefined,
           max_rate: filters.max_rate ? Number(filters.max_rate) : undefined,
         });
-        if (active) setWorkers(res.data?.workers || []);
+        if (active) {
+          setWorkers(res.data?.workers || []);
+          setHiddenUnqualified(Number(res.data?.hidden_unqualified || 0));
+        }
       } else {
         const res = await base44.functions.invoke('browseJobs', {
           trade: filters.trade || undefined,
@@ -108,15 +112,28 @@ export default function Marketplace() {
           </div>
         ) : tab === 'workers' ? (
           workers.length ? (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {workers.map((w) => (
-                <WorkerCard key={w.id} worker={w} footer={
-                  <Link to={`/post-job?worker=${w.id}`} className="rounded-full bg-brand-orange px-3 py-1.5 text-[11.5px] font-semibold text-white">Book</Link>
-                } />
-              ))}
+            <div>
+              {hiddenUnqualified > 0 && (
+                <p className="mb-3 rounded-lg border border-black/10 bg-white px-3 py-2 text-[11.5px] leading-relaxed text-brand-ink/55">
+                  {hiddenUnqualified} {hiddenUnqualified === 1 ? 'worker is' : 'workers are'} hidden because they do not hold an approved credential for {filters.trade || 'this trade'} in that state. Workers are never recommended for work they are not qualified for.
+                </p>
+              )}
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {workers.map((w) => (
+                  <WorkerCard key={w.id} worker={w} footer={
+                    <Link to={`/post-job?worker=${w.id}`} className="rounded-full bg-brand-orange px-3 py-1.5 text-[11.5px] font-semibold text-white">Book</Link>
+                  } />
+                ))}
+              </div>
             </div>
           ) : (
-            <EmptyState icon={Users} title="No workers match those filters" description="Verified workers appear here after their credentials are approved. Try a different trade or clear the filters." />
+            <EmptyState
+              icon={Users}
+              title="No qualified workers match those filters"
+              description={hiddenUnqualified > 0
+                ? `${hiddenUnqualified} ${hiddenUnqualified === 1 ? 'worker was' : 'workers were'} excluded because they do not hold an approved credential for ${filters.trade || 'this trade'} in that state. Try another trade or state.`
+                : 'Verified workers appear here after their credentials are approved. Try a different trade or clear the filters.'}
+            />
           )
         ) : jobs.length ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

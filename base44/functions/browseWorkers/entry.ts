@@ -6,6 +6,8 @@ const PUBLIC_FIELDS = [
   'verification_status', 'rating', 'review_count', 'completed_jobs', 'availability_summary', 'subscription_status', 'reliability_score',
 ];
 
+const arr = (value) => (Array.isArray(value) ? value : (value?.items || []));
+
 function pick(worker) {
   const out = {};
   PUBLIC_FIELDS.forEach((f) => { out[f] = worker[f]; });
@@ -68,7 +70,117 @@ export default async function (req) {
     if (body.max_rate) workers = workers.filter((w) => Number(w.hourly_rate || 0) <= Number(body.max_rate));
     if (body.same_day) workers = workers.filter((w) => w.accepts_same_day);
 
-    return Response.json({ workers: workers.map(pick), count: workers.length });
+    // Ranking follows the marketplace priority: verified qualifications first, then
+    // distance, availability, experience, customer ratings and finally price.
+    // A worker without the credential the trade requires is never recommended,
+    // however close they are.
+    const trade = body.trade ? String(body.trade) : '';
+    const stateAbbr = body.state ? String(body.state).toUpperCase() : '';
+    const zip = body.zip ? String(body.zip) : '';
+    const city = body.city ? String(body.city).toLowerCase() : '';
+    const budget = Number(body.budget || body.max_rate || 0);
+
+    const credentialsByWorker = {};
+    const availabilityByWorker = {};
+    if (workers.length) {
+      const today = new Date().toISOString().slice(0, 10);
+      const creds = arr(await base44.asServiceRole.entities.WorkerCredential.filter({ status: 'approved' }));
+      creds.forEach((cred) => {
+        if (cred.expiration_date && String(cred.expiration_date) < today) return;
+        if (!['license', 'certification'].includes(cred.credential_type)) return;
+        (credentialsByWorker[cred.worker_id] = credentialsByWorker[cred.worker_id] || []).push(cred);
+      });
+      const availability = arr(await base44.asServiceRole.entities.WorkerAvailability.list('-created_date', 500));
+      availability.forEach((row) => {
+        (availabilityByWorker[row.worker_id] = availabilityByWorker[row.worker_id] || []).push(row);
+      });
+    }
+
+    const qualifiedForTrade = (worker) => {
+      if (!trade) return true;
+      const creds = credentialsByWorker[worker.id] || [];
+      return creds.some((cred) => cred.trade === trade
+        && (!stateAbbr || !cred.state || String(cred.state).toUpperCase() === stateAbbr));
+    };
+
+    const qualified = workers.filter(qualifiedForTrade);
+    const hiddenUnqualified = workers.length - qualified.length;
+
+    const scoreWorker = (worker) => {
+      let score = 0;
+      const reasons = [];
+
+      // 1. Actual qualifications and verified credentials.
+      const creds = credentialsByWorker[worker.id] || [];
+      const forTrade = creds.filter((cred) => cred.trade === trade
+        && (!stateAbbr || !cred.state || String(cred.state).toUpperCase() === stateAbbr));
+      if (forTrade.length) {
+        score += 50;
+        reasons.push(`approved ${forTrade[0].credential_type} on file`);
+      }
+
+      // 2. Distance from the job: same ZIP area, then same city, then same state.
+      const workerZip = String(worker.zip || '');
+      if (zip && workerZip && workerZip.slice(0, 3) === zip.slice(0, 3)) {
+        score += 20;
+        reasons.push('in the same ZIP area');
+      } else if (city && String(worker.city || '').toLowerCase() === city) {
+        score += 14;
+        reasons.push(`based in ${worker.city}`);
+      } else if (stateAbbr) {
+        score += 8;
+        reasons.push(`works ${stateAbbr}`);
+      }
+
+      // 3. Availability.
+      const hasAvailability = (availabilityByWorker[worker.id] || []).length > 0;
+      if (worker.accepts_same_day && (body.same_day || body.urgency === 'same_day')) {
+        score += 12;
+        reasons.push('takes same-day work');
+      } else if (hasAvailability) {
+        score += 8;
+        reasons.push('availability posted');
+      }
+
+      // 4. Relevant experience.
+      const years = Number(worker.years_experience || 0);
+      const completedJobs = Number(worker.completed_jobs || 0);
+      score += Math.min(10, years);
+      score += Math.min(5, completedJobs / 20);
+      if (years >= 3) reasons.push(`${years} years experience`);
+
+      // 5. Customer ratings.
+      score += (Number(worker.rating || 0) / 5) * 8;
+      score += Math.min(2, Number(worker.review_count || 0) / 10);
+      if (Number(worker.rating || 0) >= 4.5 && Number(worker.review_count || 0) > 0) {
+        reasons.push(`${worker.rating} stars from ${worker.review_count} reviews`);
+      }
+
+      // 6. Pricing against the job budget or rate ceiling.
+      const rate = Number(worker.hourly_rate || 0);
+      if (budget && rate) {
+        if (rate <= budget) {
+          score += 5;
+          reasons.push(`$${rate}/hr fits the budget`);
+        } else {
+          score -= 5;
+          reasons.push(`$${rate}/hr is above the budget`);
+        }
+      }
+
+      return { match_score: Math.round(score * 10) / 10, match_reasons: reasons };
+    };
+
+    const ranked = qualified
+      .map((worker) => ({ worker, ...scoreWorker(worker) }))
+      .sort((a, b) => b.match_score - a.match_score
+        || Number(b.worker.rating || 0) - Number(a.worker.rating || 0));
+
+    return Response.json({
+      workers: ranked.map((row) => ({ ...pick(row.worker), match_score: row.match_score, match_reasons: row.match_reasons })),
+      count: ranked.length,
+      hidden_unqualified: hiddenUnqualified,
+    });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
