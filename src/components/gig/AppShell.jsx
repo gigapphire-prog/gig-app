@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Menu, X, LayoutDashboard, PlusSquare, Search, ClipboardList, Wallet, MessageSquare,
   User, Briefcase, CalendarCheck, FileCheck2, CalendarDays, BadgeCheck, Users, ShieldCheck,
-  CreditCard, AlertTriangle, Tags, Settings, LogOut, Bell, MapPin, Activity, Crown, Star, Car,
+  CreditCard, AlertTriangle, Tags, Settings, LogOut, Bell, MapPin, Activity, Crown, Star, Car, Sparkles,
 } from 'lucide-react';
 import Logo from './Logo';
 import TrialBanner from '@/components/subscription/TrialBanner';
@@ -13,6 +13,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 const CUSTOMER = [
   { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard },
+  { label: 'GIG Match', to: '/assistant', icon: Sparkles },
   { label: 'Post a Job', to: '/post-job', icon: PlusSquare },
   { label: 'Marketplace', to: '/marketplace', icon: Search },
   { label: 'Book a Service', to: '/book', icon: CalendarDays },
@@ -27,6 +28,7 @@ const CUSTOMER = [
 
 const WORKER = [
   { label: 'Dashboard', to: '/worker', icon: LayoutDashboard },
+  { label: 'GIG Match', to: '/assistant', icon: Sparkles },
   { label: 'Available Jobs', to: '/available-jobs', icon: Search },
   { label: 'My Bookings', to: '/my-jobs', icon: ClipboardList },
   { label: 'Applications', to: '/applications', icon: FileCheck2 },
