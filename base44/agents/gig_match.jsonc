@@ -34,15 +34,33 @@
     },
     {
       "function_name": "browseJobs",
-      "description": "Search open jobs the signed-in worker can see. Filters: trade, state, city, zip, min_budget, max_budget, urgency, q."
+      "description": "Search open jobs the worker can see by trade, state, city, zip, budget, urgency or keyword."
     },
     {
       "function_name": "browseWorkers",
-      "description": "Search approved workers, or fetch one worker with credentials and availability. Filters: trade, state, city, zip, or id / user_id for a single worker."
+      "description": "Search approved workers by trade, state, city or zip, or fetch one worker with credentials and availability."
     }
   ],
+  "context_files": [],
+  "app_user_connector_configs": [],
   "selected_skill_names": [
     "gig-matching-playbook"
   ],
+  "selected_workspace_skill_ids": [],
+  "model": "automatic",
+  "whatsapp_greeting": null,
+  "telegram_greeting": null,
+  "line_greeting": null,
+  "memory_config": {
+    "enabled": true,
+    "scope": "both",
+    "include_other_conversation_context": false,
+    "instructions": null
+  },
+  "voice_config": {
+    "voice_id": null
+  },
+  "emails_settings": null,
+  "allow_anonymous_access": false,
   "name": "gig_match"
 }
