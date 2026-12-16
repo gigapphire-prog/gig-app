@@ -2,6 +2,7 @@
 // General labor is free for workers and customers; GIG takes a 10% commission on completed work.
 // Licensed and restricted services need the paid membership for the role doing the hiring or the work.
 import { isEnded } from './subscriptions.ts';
+import { activeMilestoneReward } from './milestones.ts';
 
 export const SERVICE_CLASS = {
   general_labor: { label: 'General labor', requires_membership: false },
@@ -16,8 +17,10 @@ export function requiresMembership(serviceClass) {
 }
 
 // General labor always carries GIG's commission; licensed work carries none beyond the membership.
-export function commissionRateForClass(settings, serviceClass) {
+// A worker inside a milestone reward window pays no commission on general labor.
+export function commissionRateForClass(settings, serviceClass, rewardActive = false) {
   if (requiresMembership(serviceClass)) return Number(settings?.licensed_commission_rate ?? 0);
+  if (rewardActive) return 0;
   return Number(settings?.general_labor_commission_rate ?? 10);
 }
 
@@ -43,6 +46,9 @@ export async function membershipFor(base44, userId, ownerType) {
 export async function membershipCheck(base44, userId, ownerType, settings) {
   const subscription = await membershipFor(base44, userId, ownerType);
   if (subscription) return { allowed: true, subscription };
+  // The 100-job milestone covers both memberships for its reward window.
+  const reward = await activeMilestoneReward(base44, userId);
+  if (reward) return { allowed: true, subscription: null, reward: true };
   const price = ownerType === 'worker'
     ? Number(settings?.worker_license_price ?? 20)
     : Number(settings?.subscription_price ?? 14.99);

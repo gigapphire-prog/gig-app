@@ -7,6 +7,7 @@ import {
 import { gateJobForWorker, complianceSnapshot } from '../../shared/compliance.ts';
 import { bookability } from '../../shared/reliability.ts';
 import { serviceClassFor, requiresMembership, membershipCheck, commissionRateForClass } from '../../shared/pricing.ts';
+import { activeMilestoneReward } from '../../shared/milestones.ts';
 
 const OPEN_STATUSES = ['posted', 'applications_received'];
 const arr = (value) => (Array.isArray(value) ? value : (value?.items || []));
@@ -80,7 +81,8 @@ export default async function (req) {
 
       const settings = await getSettings(base44);
       const amount = Number(application.quote || job.budget || 0);
-      const rate = commissionRateForClass(settings, serviceClass);
+      const workerReward = await activeMilestoneReward(base44, worker.user_id);
+      const rate = commissionRateForClass(settings, serviceClass, Boolean(workerReward));
       const split = commissionFor(amount, rate);
       const scheduledStart = job.scheduled_start || (job.preferred_date ? `${job.preferred_date}T${job.preferred_time || '09:00'}:00` : new Date().toISOString());
       const window = bookingWindow(job, scheduledStart);
@@ -153,7 +155,8 @@ export default async function (req) {
 
       const settings = await getSettings(base44);
       const amount = Number(job.budget || 0);
-      const rate = commissionRateForClass(settings, serviceClass);
+      const workerReward = await activeMilestoneReward(base44, worker.user_id);
+      const rate = commissionRateForClass(settings, serviceClass, Boolean(workerReward));
       const split = commissionFor(amount, rate);
       const scheduledStart = job.scheduled_start || (job.preferred_date ? `${job.preferred_date}T${job.preferred_time || '09:00'}:00` : new Date().toISOString());
       const window = bookingWindow(job, scheduledStart);
@@ -251,7 +254,8 @@ export default async function (req) {
 
       const settings = await getSettings(base44);
       const amount = Number(job.budget || 0);
-      const rate = commissionRateForClass(settings, serviceClass);
+      const workerReward = await activeMilestoneReward(base44, worker.user_id);
+      const rate = commissionRateForClass(settings, serviceClass, Boolean(workerReward));
       const split = commissionFor(amount, rate);
       const scheduledStart = job.scheduled_start || (job.preferred_date ? `${job.preferred_date}T${job.preferred_time || '09:00'}:00` : new Date().toISOString());
       const window = bookingWindow(job, scheduledStart);

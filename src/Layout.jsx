@@ -4,7 +4,7 @@ import AppShell from '@/components/gig/AppShell';
 
 const APP_PREFIXES = [
   '/dashboard', '/post-job', '/marketplace', '/jobs', '/my-jobs', '/messages', '/payments',
-  '/account', '/worker', '/available-jobs', '/applications', '/availability', '/earnings', '/assistant',
+  '/account', '/worker', '/available-jobs', '/applications', '/availability', '/earnings', '/assistant', '/milestones',
   '/verification', '/admin', '/worker-profile', '/onboarding', '/booking',
   '/reliability', '/report', '/agreements', '/subscription', '/book', '/schedule', '/automotive-compliance',
 ];

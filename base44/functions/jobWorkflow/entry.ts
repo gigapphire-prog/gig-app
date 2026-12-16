@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { notify, notifyAdmins, getSettings, audit } from '../../shared/gig.ts';
 import { cancellationTerms } from '../../shared/compliance.ts';
+import { grantIfEligible } from '../../shared/milestones.ts';
 import { cancellationMoney, cancellationTier, recordPenalty } from '../../shared/payments.ts';
 import { recordReliabilityEvent } from '../../shared/reliability.ts';
 
@@ -87,6 +88,10 @@ export default async function (req) {
         customer_approved: true,
         completed_at: job.completed_at || new Date().toISOString(),
       });
+      // The 100th approved job unlocks the milestone reward automatically.
+      await grantIfEligible(base44, job.assigned_worker_id, job.assigned_worker_email)
+        .catch((err) => console.error('milestone grant failed', err?.message));
+
       const workerProfile = await base44.asServiceRole.entities.WorkerProfile.get(job.assigned_worker_id).catch(() => null);
       if (workerProfile) {
         await recordReliabilityEvent(base44, {

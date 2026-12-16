@@ -29,6 +29,7 @@ import MyJobs from '@/pages/MyJobs';
 import Payments from '@/pages/Payments';
 import Messages from '@/pages/Messages';
 import Assistant from '@/pages/Assistant';
+import Milestones from '@/pages/Milestones';
 import AccountSettings from '@/pages/AccountSettings';
 import Subscription from '@/pages/Subscription';
 import BookingCalendar from '@/pages/BookingCalendar';
@@ -126,6 +127,7 @@ const AuthenticatedApp = () => {
         <Route path="/reliability" element={<ProtectedRoute requireType="worker"><Reliability /></ProtectedRoute>} />
         <Route path="/automotive-compliance" element={<ProtectedRoute requireType="worker"><AutomotiveCompliance /></ProtectedRoute>} />
         <Route path="/earnings" element={<ProtectedRoute requireType="worker"><Earnings /></ProtectedRoute>} />
+        <Route path="/milestones" element={<ProtectedRoute><Milestones /></ProtectedRoute>} />
 
         <Route path="/admin" element={<ProtectedRoute requireAdmin><AdminDashboard /></ProtectedRoute>} />
         <Route path="/admin/users" element={<ProtectedRoute requireAdmin><AdminUsers /></ProtectedRoute>} />

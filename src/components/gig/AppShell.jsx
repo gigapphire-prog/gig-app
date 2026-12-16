@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Menu, X, LayoutDashboard, PlusSquare, Search, ClipboardList, Wallet, MessageSquare,
   User, Briefcase, CalendarCheck, FileCheck2, CalendarDays, BadgeCheck, Users, ShieldCheck,
-  CreditCard, AlertTriangle, Tags, Settings, LogOut, Bell, MapPin, Activity, Crown, Star, Car, Sparkles,
+  CreditCard, AlertTriangle, Tags, Settings, LogOut, Bell, MapPin, Activity, Crown, Star, Car, Sparkles, Trophy,
 } from 'lucide-react';
 import Logo from './Logo';
 import TrialBanner from '@/components/subscription/TrialBanner';
@@ -35,6 +35,7 @@ const WORKER = [
   { label: 'Availability', to: '/availability', icon: CalendarDays },
   { label: 'My Calendar', to: '/schedule', icon: CalendarCheck },
   { label: 'Earnings', to: '/earnings', icon: Wallet },
+  { label: 'Milestones', to: '/milestones', icon: Trophy },
   { label: 'Verification', to: '/verification', icon: ShieldCheck },
   { label: 'Automotive Licensing', to: '/automotive-compliance', icon: Car },
   { label: 'Reliability', to: '/reliability', icon: Activity },
