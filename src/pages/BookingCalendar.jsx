@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import PageHead from '@/components/gig/PageHead';
 import BookingRequestForm from '@/components/booking/BookingRequestForm';
 import BookingList from '@/components/booking/BookingList';
+import CalendarNotes from '@/components/calendar/CalendarNotes';
 
 const CLOSED = ['completed', 'declined', 'expired', 'cancelled_by_customer', 'cancelled_by_worker', 'cancelled', 'disputed'];
 
@@ -74,6 +75,8 @@ export default function BookingCalendar() {
           />
         )}
       </div>
+
+      <CalendarNotes role="customer" />
 
       <p className="mt-6 flex items-start gap-2 rounded-xl border border-black/10 bg-white p-4 text-[11.5px] leading-relaxed text-brand-ink/50">
         <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-brand-orange" />

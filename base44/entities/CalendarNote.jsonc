@@ -1,0 +1,63 @@
+{
+  "name": "CalendarNote",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "description": "Owner of the note"
+    },
+    "user_email": {
+      "type": "string"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "customer",
+        "worker"
+      ],
+      "enumColors": [
+        "blue",
+        "purple"
+      ],
+      "default": "customer",
+      "description": "Which calendar the note was written on"
+    },
+    "note_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Day the note belongs to"
+    },
+    "body": {
+      "type": "string",
+      "description": "Note text"
+    }
+  },
+  "required": [
+    "user_id",
+    "note_date",
+    "body"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

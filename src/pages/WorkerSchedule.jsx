@@ -6,6 +6,7 @@ import { useAuth } from '@/lib/AuthContext';
 import PageHead from '@/components/gig/PageHead';
 import BookingList from '@/components/booking/BookingList';
 import TimeOffManager from '@/components/booking/TimeOffManager';
+import CalendarNotes from '@/components/calendar/CalendarNotes';
 
 const OPEN = ['pending', 'awaiting_worker_acceptance'];
 const RESCHEDULE = ['reschedule_requested'];
@@ -93,6 +94,8 @@ export default function WorkerSchedule() {
       </section>
 
       <TimeOffManager profile={profile} />
+
+      <CalendarNotes role="worker" />
     </div>
   );
 }
