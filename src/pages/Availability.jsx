@@ -58,7 +58,8 @@ export default function Availability() {
         };
         return r.id ? base44.entities.WorkerAvailability.update(r.id, payload) : base44.entities.WorkerAvailability.create(payload);
       }));
-      await base44.entities.WorkerProfile.update(worker.id, {
+      await base44.functions.invoke('workerProfileOps', {
+        action: 'save_availability',
         service_radius: Number(radius) || 25,
         availability_summary: rows.filter((r) => r.is_available).map((r) => DAY_NAMES[r.day_of_week].slice(0, 3)).join(', '),
       });

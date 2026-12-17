@@ -19,20 +19,11 @@ export class NotificationService {
     // Send email if requested and high priority
     if (sendEmail && priority === 'high') {
       try {
-        const user = await base44.auth.me();
-        await base44.integrations.Core.SendEmail({
-          to: user.email,
-          subject: `🔔 ${title}`,
-          body: `
-            <h2>${title}</h2>
-            <p>${message}</p>
-            ${action_url ? `<p><a href="${window.location.origin}${action_url}">View in App</a></p>` : ''}
-            <hr>
-            <p style="color: #999; font-size: 12px;">This is an automated notification from your MOMENTUM app.</p>
-          `
+        await base44.functions.invoke('aiOps', {
+          action: 'notification_email',
+          notification_id: notification.id,
         });
-        
-        await base44.entities.Notification.update(notification.id, { email_sent: true });
+        await base44.entities.Notification.update(notification.id, { read: false });
       } catch (error) {
         console.error('Failed to send email notification:', error);
       }

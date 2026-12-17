@@ -116,6 +116,9 @@ Deno.serve(async (req: Request) => {
   }
 
   // ===== APP-SPECIFIC: job payments =====
+  const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
+  if (!user) return Response.json({ error: "Sign in to pay for this job" }, { status: 401 });
+
   let items = [];
   let success_path = "/dashboard";
   let pending = null;
@@ -124,6 +127,10 @@ Deno.serve(async (req: Request) => {
   const job = await base44.asServiceRole.entities.Job.get(jobId)
     .catch((e) => (e.status === 404 ? null : Promise.reject(e)));
   if (!job) return Response.json({ error: "Job not found" }, { status: 404 });
+  // Only the customer on the job (or an admin) may start its payment.
+  if (job.customer_id !== user.id && user.role !== "admin") {
+    return Response.json({ error: "Only the customer on this job can pay for it" }, { status: 403 });
+  }
   if (job.payment_status === "paid") return Response.json({ error: "This job is already paid" }, { status: 409 });
   if (!job.assigned_worker_id) {
     return Response.json({ error: "A worker must be assigned before the job can be paid" }, { status: 400 });

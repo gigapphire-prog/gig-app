@@ -111,15 +111,8 @@ export default function WorkerProfileEdit() {
         accepts_advance: form.accepts_advance,
         profile_complete: Boolean(form.headline && form.trades.length && form.hourly_rate),
       };
-      if (profile) {
-        const updated = await base44.entities.WorkerProfile.update(profile.id, payload);
-        setProfile(updated);
-      } else {
-        const created = await base44.entities.WorkerProfile.create({
-          ...payload, user_id: user.id, email: user.email, verification_status: 'not_submitted', account_status: 'active',
-        });
-        setProfile(created);
-      }
+      const saved = await base44.functions.invoke('workerProfileOps', { action: 'save', profile: payload });
+      setProfile(saved.data?.profile || null);
       setMessage('Worker profile saved.');
     } catch (err) {
       setError(err.message || 'Could not save your profile');

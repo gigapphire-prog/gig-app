@@ -29,19 +29,8 @@ export default function AIAssistant({ context, onClose }) {
     setIsLoading(true);
 
     try {
-      const contextInfo = context ? `Context: ${JSON.stringify(context)}` : '';
-      const response = await base44.integrations.Core.InvokeLLM({
-        prompt: `You are a motivational AI assistant for MOMENTUM, a personal growth tracking app. 
-        
-${contextInfo}
-
-User message: ${message}
-
-Provide helpful, encouraging, and actionable advice. Keep responses concise (2-3 paragraphs max).`,
-        add_context_from_internet: false
-      });
-
-      setMessages(prev => [...prev, { role: 'assistant', content: response }]);
+      const res = await base44.functions.invoke('aiOps', { action: 'advice', message });
+      setMessages(prev => [...prev, { role: 'assistant', content: res.data?.reply || '' }]);
     } catch (error) {
       toast.error('Failed to get AI response');
       console.error(error);

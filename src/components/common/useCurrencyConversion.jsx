@@ -28,18 +28,8 @@ export function useCurrencyToHUF(amount, currency) {
     const fetchRate = async () => {
       setIsConverting(true);
       try {
-        const result = await base44.integrations.Core.InvokeLLM({
-          prompt: `Get current exchange rate from ${currency} to HUF (Hungarian Forint). Return only the numeric rate.`,
-          add_context_from_internet: true,
-          response_json_schema: {
-            type: "object",
-            properties: {
-              rate: { type: "number" }
-            }
-          }
-        });
-
-        const rate = result.rate || 1;
+        const res = await base44.functions.invoke('aiOps', { action: 'currency_rate', from: currency });
+        const rate = res.data?.rate || 1;
         exchangeRateCache[cacheKey] = { rate, timestamp: Date.now() };
         setConvertedAmount(amount * rate);
       } catch (error) {

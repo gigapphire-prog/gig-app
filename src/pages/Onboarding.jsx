@@ -47,21 +47,17 @@ export default function Onboarding() {
       });
       const name = form.full_name || updated.full_name || user.full_name || 'GIG member';
       if (form.account_type === 'worker') {
-        const existing = await base44.entities.WorkerProfile.filter({ user_id: user.id });
-        if (!(existing.items || []).length) {
-          await base44.entities.WorkerProfile.create({
-            user_id: user.id,
+        await base44.functions.invoke('workerProfileOps', {
+          action: 'save',
+          profile: {
             full_name: name,
-            email: user.email,
             phone: form.phone,
             city: form.city,
             zip: form.zip,
             trades: [],
             skills: [],
-            verification_status: 'not_submitted',
-            account_status: 'active',
-          });
-        }
+          },
+        });
       } else {
         const existing = await base44.entities.CustomerProfile.filter({ user_id: user.id });
         if (!(existing.items || []).length) {

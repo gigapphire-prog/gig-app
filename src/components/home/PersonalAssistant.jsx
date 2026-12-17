@@ -67,48 +67,8 @@ export default function PersonalAssistant({ mode = 'dashboard', aiFeatures = [] 
   const fetchMarketData = async () => {
     setLoadingMarket(true);
     try {
-      const result = await base44.integrations.Core.InvokeLLM({
-        prompt: `Get current real-time market prices for: Tesla stock (TSLA), Bitcoin (BTC), and Gold (per ounce).
-        
-Return ONLY the current prices with brief trend analysis and buying recommendation.
-Format: For each asset provide current price, 24h change %, and whether it's a good buying opportunity (yes/no with brief reason).
-
-Be concise and factual. Today's date: ${format(new Date(), 'MMM d, yyyy')}`,
-        add_context_from_internet: true,
-        response_json_schema: {
-          type: "object",
-          properties: {
-            tesla: {
-              type: "object",
-              properties: {
-                price: { type: "number" },
-                change_24h: { type: "number" },
-                buying_opportunity: { type: "boolean" },
-                reason: { type: "string" }
-              }
-            },
-            bitcoin: {
-              type: "object",
-              properties: {
-                price: { type: "number" },
-                change_24h: { type: "number" },
-                buying_opportunity: { type: "boolean" },
-                reason: { type: "string" }
-              }
-            },
-            gold: {
-              type: "object",
-              properties: {
-                price: { type: "number" },
-                change_24h: { type: "number" },
-                buying_opportunity: { type: "boolean" },
-                reason: { type: "string" }
-              }
-            }
-          }
-        }
-      });
-      setMarketData(result);
+      const res = await base44.functions.invoke('aiOps', { action: 'market' });
+      setMarketData(res.data?.snapshot || null);
     } catch (error) {
       console.error('Failed to fetch market data:', error);
     }
@@ -118,52 +78,8 @@ Be concise and factual. Today's date: ${format(new Date(), 'MMM d, yyyy')}`,
   const generateAISuggestions = async () => {
     setLoadingAI(true);
     try {
-      // Prepare context about user's data
-      const recentGoals = goals.slice(0, 5).map(g => `${g.title} (${g.progress}% complete, ${g.priority} priority)`).join('; ');
-      const recentBets = bets.slice(0, 10);
-      const betStats = {
-        totalBets: recentBets.length,
-        wins: recentBets.filter(b => b.result === 'win').length,
-        losses: recentBets.filter(b => b.result === 'loss').length,
-        avgOdds: recentBets.length > 0 ? (recentBets.reduce((sum, b) => sum + b.odds, 0) / recentBets.length).toFixed(2) : 0,
-        sports: [...new Set(recentBets.map(b => b.sport))]
-      };
-      const todayTaskCount = tasks.filter(t => isSameDay(new Date(t.date), today) && !t.completed).length;
-
-      const result = await base44.integrations.Core.InvokeLLM({
-        prompt: `You are a personal productivity and strategy coach. Based on the user's data, provide 3-4 concise, actionable, and personalized suggestions.
-
-User's Current Data:
-- Active Goals: ${recentGoals || 'None'}
-- Today's Tasks: ${todayTaskCount} pending
-- Recent Betting: ${betStats.totalBets} bets, ${betStats.wins}W-${betStats.losses}L, avg odds ${betStats.avgOdds}, sports: ${betStats.sports.join(', ')}
-- High Priority Goals: ${urgentGoals.length} goals need attention
-
-Provide suggestions in these categories (choose 3-4 most relevant):
-1. Goal Management: New goal ideas based on their current goals, or ways to accelerate progress
-2. Task Optimization: Suggestions for better task planning
-3. Betting Strategy: Insights on their betting patterns (risk management, diversification, etc.)
-4. Productivity: Time management or habit formation tips
-
-Be specific, actionable, and encouraging. Keep each suggestion to 1-2 sentences.`,
-        response_json_schema: {
-          type: "object",
-          properties: {
-            suggestions: {
-              type: "array",
-              items: {
-                type: "object",
-                properties: {
-                  category: { type: "string" },
-                  text: { type: "string" },
-                  icon: { type: "string", enum: ["target", "zap", "trophy", "sparkles"] }
-                }
-              }
-            }
-          }
-        }
-      });
-      setAiSuggestions(result);
+      const res = await base44.functions.invoke('aiOps', { action: 'suggestions' });
+      setAiSuggestions(res.data?.suggestions || null);
     } catch (error) {
       console.error('Failed to generate AI suggestions:', error);
     }

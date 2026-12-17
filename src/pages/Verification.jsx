@@ -105,22 +105,22 @@ export default function Verification() {
     setError('');
     setMessage('');
     try {
-      await base44.entities.WorkerCredential.create({
-        worker_id: worker.id,
-        worker_email: user.email,
-        trade: form.trade,
-        credential_type: form.credential_type,
-        license_number: form.license_number,
-        classification: form.classification,
-        issuing_authority: form.issuing_authority,
-        state: form.state,
-        expiration_date: form.expiration_date || null,
-        file_uri: fileUri,
-        status: 'pending',
-        insurer_name: form.credential_type === 'insurance' ? form.insurer_name : '',
-        policy_number: form.credential_type === 'insurance' ? form.policy_number : '',
-        coverage_amount: form.credential_type === 'insurance' && form.coverage_amount ? Number(form.coverage_amount) : null,
-        coverage_type: form.credential_type === 'insurance' ? form.coverage_type : null,
+      await base44.functions.invoke('workerProfileOps', {
+        action: 'add_credential',
+        credential: {
+          trade: form.trade,
+          credential_type: form.credential_type,
+          license_number: form.license_number,
+          classification: form.classification,
+          issuing_authority: form.issuing_authority,
+          state: form.state,
+          expiration_date: form.expiration_date || null,
+          file_uri: fileUri,
+          insurer_name: form.credential_type === 'insurance' ? form.insurer_name : '',
+          policy_number: form.credential_type === 'insurance' ? form.policy_number : '',
+          coverage_amount: form.credential_type === 'insurance' && form.coverage_amount ? Number(form.coverage_amount) : null,
+          coverage_type: form.credential_type === 'insurance' ? form.coverage_type : null,
+        },
       });
       setForm({ trade: '', credential_type: 'license', license_number: '', classification: '', issuing_authority: '', state: '', expiration_date: '', insurer_name: '', policy_number: '', coverage_amount: '', coverage_type: 'general_liability' });
       setFileUri('');
@@ -139,14 +139,9 @@ export default function Verification() {
     setUploading(true);
     try {
       const res = await base44.integrations.Core.UploadPrivateFile({ file });
-      await base44.entities.VerificationRecord.create({
-        worker_id: worker.id,
-        worker_email: user.email,
-        worker_name: worker.full_name,
-        type: 'identity',
-        status: 'pending',
+      await base44.functions.invoke('workerProfileOps', {
+        action: 'add_identity_document',
         document_uri: res.file_uri,
-        notes: 'Identity document uploaded',
       });
       setMessage('Identification uploaded for review.');
       await load();
@@ -163,7 +158,7 @@ export default function Verification() {
     setSubmitting(true);
     setError('');
     try {
-      await base44.entities.WorkerProfile.update(worker.id, { verification_status: 'pending' });
+      await base44.functions.invoke('workerProfileOps', { action: 'submit_verification' });
       setMessage('Verification submitted. A GIG administrator will review your documents.');
       await load();
     } catch (err) {

@@ -28,8 +28,10 @@ export default function JobChat({ jobId, conversationId, className = '' }) {
       const list = await base44.entities.Message.filter({ conversation_id: conv.id }, { sort: 'created_date', limit: 100 });
       if (!active) return;
       setMessages(list.items || []);
-      const unread = (list.items || []).filter((m) => m.recipient_id === user?.id && !m.read);
-      await Promise.all(unread.map((m) => base44.entities.Message.update(m.id, { read: true }).catch(() => {})));
+      const hasUnread = (list.items || []).some((m) => m.recipient_id === user?.id && !m.read);
+      if (hasUnread) {
+        await base44.functions.invoke('chatOps', { action: 'mark_read', conversation_id: conv.id }).catch(() => {});
+      }
     };
     load();
     return () => { active = false; };
@@ -42,23 +44,15 @@ export default function JobChat({ jobId, conversationId, className = '' }) {
   const send = async () => {
     if (!text.trim() || !conversation || !user) return;
     setSending(true);
-    const recipient = conversation.members?.find((m) => m !== user.id);
     const body = text.trim();
     setText('');
-    const created = await base44.entities.Message.create({
+    const res = await base44.functions.invoke('chatOps', {
+      action: 'send',
       conversation_id: conversation.id,
-      job_id: conversation.job_id,
-      sender_id: user.id,
-      sender_name: user.full_name || user.email,
-      recipient_id: recipient || '',
       body,
-      read: false,
     });
-    await base44.entities.Conversation.update(conversation.id, {
-      last_message: body.slice(0, 120),
-      last_message_at: new Date().toISOString(),
-    }).catch(() => {});
-    setMessages((prev) => [...prev, created]);
+    const created = res.data?.message;
+    if (created) setMessages((prev) => [...prev, created]);
     setSending(false);
   };
 
