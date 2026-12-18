@@ -74,8 +74,8 @@ export default function Assistant() {
   };
 
   const prompts = isWorker
-    ? ['Find jobs that fit my trades and state', 'Which job should I claim next?', 'Which of my tasks should I do today for my goals?']
-    : ['Find the best worker for my job', 'Who are the top rated workers near me?', 'Which of my tasks should I do today for my goals?'];
+    ? ['Find jobs that fit my trades and state', 'Which job should I claim next?', 'Which of my tasks should I do today for my goals?', 'Where do I update my availability?']
+    : ['Find the best worker for my job', 'Who are the top rated workers near me?', 'Which of my tasks should I do today for my goals?', 'Where do I post a job?'];
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -83,8 +83,8 @@ export default function Assistant() {
         eyebrow="GIG Match"
         title="Your matching assistant"
         subtitle={isWorker
-          ? 'Describe the work you want and it finds the jobs worth claiming, using your trades, service states and rate.'
-          : 'Describe the work you need and it ranks verified workers for that trade and location, or matches your tasks to your goals.'}
+          ? 'Describe the work you want and it finds the jobs worth claiming, using your trades, service states and rate. Ask it where anything lives in the app and it points you to the right page.'
+          : 'Describe the work you need and it ranks verified workers for that trade and location, or matches your tasks to your goals. Ask it where anything lives in the app and it points you to the right page.'}
       />
 
       <div className="flex h-[62vh] min-h-[380px] flex-col rounded-2xl border border-black/10 bg-brand-mist/40">
