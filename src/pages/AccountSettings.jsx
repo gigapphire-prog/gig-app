@@ -5,6 +5,7 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import PageHead from '@/components/gig/PageHead';
 import StatusBadge from '@/components/gig/StatusBadge';
+import GoogleCalendarCard from '@/components/calendar/GoogleCalendarCard';
 import { CITY_SUGGESTIONS } from '@/lib/gig';
 
 export default function AccountSettings() {
@@ -158,6 +159,8 @@ export default function AccountSettings() {
             {pwSaving ? 'Updating...' : 'Update password'}
           </button>
         </form>
+
+        <GoogleCalendarCard />
 
         <section className="rounded-xl border border-black/10 bg-white p-5">
           <p className="font-display text-[15px] font-extrabold">Session</p>
