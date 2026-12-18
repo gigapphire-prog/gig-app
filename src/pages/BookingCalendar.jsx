@@ -5,6 +5,7 @@ import PageHead from '@/components/gig/PageHead';
 import BookingRequestForm from '@/components/booking/BookingRequestForm';
 import BookingList from '@/components/booking/BookingList';
 import CalendarNotes from '@/components/calendar/CalendarNotes';
+import GoogleCalendarCard from '@/components/calendar/GoogleCalendarCard';
 
 const CLOSED = ['completed', 'declined', 'expired', 'cancelled_by_customer', 'cancelled_by_worker', 'cancelled', 'disputed'];
 
@@ -75,6 +76,8 @@ export default function BookingCalendar() {
           />
         )}
       </div>
+
+      <GoogleCalendarCard />
 
       <CalendarNotes role="customer" />
 

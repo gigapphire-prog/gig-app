@@ -7,6 +7,7 @@ import PageHead from '@/components/gig/PageHead';
 import BookingList from '@/components/booking/BookingList';
 import TimeOffManager from '@/components/booking/TimeOffManager';
 import CalendarNotes from '@/components/calendar/CalendarNotes';
+import GoogleCalendarCard from '@/components/calendar/GoogleCalendarCard';
 
 const OPEN = ['pending', 'awaiting_worker_acceptance'];
 const RESCHEDULE = ['reschedule_requested'];
@@ -94,6 +95,8 @@ export default function WorkerSchedule() {
       </section>
 
       <TimeOffManager profile={profile} />
+
+      <GoogleCalendarCard />
 
       <CalendarNotes role="worker" />
     </div>
