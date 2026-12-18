@@ -12,7 +12,7 @@ export default function GoogleCalendarCard() {
 
   const check = useCallback(async () => {
     try {
-      const res = await base44.functions.invoke('calendarSync', { action: 'status' });
+      const res = await base44.functions.invoke('calendarSync', { action: 'sync' });
       const data = res.data || {};
       setState({
         loading: false,
@@ -105,7 +105,7 @@ export default function GoogleCalendarCard() {
       ) : (
         <>
           <p className="mt-1 text-[12px] leading-relaxed text-brand-ink/50">
-            Connect your own Google Calendar and every confirmed booking is added there automatically.
+            Connect your own Google Calendar and every confirmed booking appears there automatically, as soon as you open this page.
           </p>
           <button
             onClick={connect}

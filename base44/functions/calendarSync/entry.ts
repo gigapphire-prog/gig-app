@@ -2,7 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 
 const CONNECTOR_ID = '6b2481fe203d8e3ca6296a22';
 const GOOGLE_API = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
-const CLOSED = ['completed', 'declined', 'expired', 'cancelled_by_customer', 'cancelled_by_worker', 'cancelled', 'disputed'];
+const CONFIRMED = ['accepted', 'confirmed', 'on_the_way', 'in_progress', 'rescheduled'];
 
 const arr = (value) => (Array.isArray(value) ? value : (value?.items || []));
 
@@ -47,7 +47,7 @@ export default async function (req) {
     const now = Date.now();
     const bookings = [...asCustomer, ...asWorker]
       .filter((b, i, all) => all.findIndex((x) => x.id === b.id) === i)
-      .filter((b) => !CLOSED.includes(b.status) && b.scheduled_start && new Date(b.scheduled_start).getTime() >= now)
+      .filter((b) => CONFIRMED.includes(b.status) && b.scheduled_start && new Date(b.scheduled_start).getTime() >= now)
       .sort((a, b) => new Date(a.scheduled_start) - new Date(b.scheduled_start));
 
     const syncedRecords = arr(await base44.asServiceRole.entities.CalendarSyncEvent.filter({ user_id: user.id }));
