@@ -1,6 +1,7 @@
 import { Outlet, useLocation } from 'react-router-dom';
 import MarketingShell from '@/components/gig/MarketingShell';
 import AppShell from '@/components/gig/AppShell';
+import GigMatchLauncher from '@/components/gig/GigMatchLauncher';
 
 const APP_PREFIXES = [
   '/dashboard', '/post-job', '/marketplace', '/jobs', '/my-jobs', '/messages', '/payments',
@@ -14,6 +15,10 @@ export default function Layout({ children }) {
   const isApp = APP_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   const content = children || <Outlet />;
 
-  if (isApp) return <AppShell>{content}</AppShell>;
-  return <MarketingShell>{content}</MarketingShell>;
+  return (
+    <>
+      {isApp ? <AppShell>{content}</AppShell> : <MarketingShell>{content}</MarketingShell>}
+      <GigMatchLauncher />
+    </>
+  );
 }
