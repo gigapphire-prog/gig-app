@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { Send, Loader2, Sparkles } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Send, Loader2, Sparkles, RotateCcw } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import PageHead from '@/components/gig/PageHead';
@@ -19,28 +19,31 @@ export default function Assistant() {
 
   const isWorker = user?.account_type === 'worker' && user?.role !== 'admin';
 
+  // Every visit starts a clean chat so nobody picks up someone else's questions.
+  const startFresh = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    setInput('');
+    setSending(false);
+    setMessages([]);
+    try {
+      const convo = await base44.agents.createConversation({
+        agent_name: AGENT_NAME,
+        metadata: { name: 'GIG Match', description: 'Jobs, workers and goal matching' },
+      });
+      setConversation(convo);
+      setMessages(convo.messages || []);
+    } catch (e) {
+      setError(e.message || 'Could not start the assistant.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (!user) return;
-    let cancelled = false;
-    (async () => {
-      try {
-        const list = await base44.agents.listConversations({ agent_name: AGENT_NAME });
-        const rows = Array.isArray(list) ? list : (list?.items || []);
-        const convo = rows[0] || await base44.agents.createConversation({
-          agent_name: AGENT_NAME,
-          metadata: { name: 'GIG Match', description: 'Jobs, workers and goal matching' },
-        });
-        if (cancelled) return;
-        setConversation(convo);
-        setMessages(convo.messages || []);
-      } catch (e) {
-        setError(e.message || 'Could not start the assistant.');
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [user]);
+    startFresh();
+  }, [user, startFresh]);
 
   useEffect(() => {
     if (!conversation?.id) return;
@@ -85,6 +88,16 @@ export default function Assistant() {
         subtitle={isWorker
           ? 'Describe the work you want and it finds the jobs worth claiming, using your trades, service states and rate. Ask it where anything lives in the app and it points you to the right page.'
           : 'Describe the work you need and it ranks verified workers for that trade and location, or matches your tasks to your goals. Ask it where anything lives in the app and it points you to the right page.'}
+        actions={
+          <button
+            type="button"
+            onClick={startFresh}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 rounded-full border border-black/15 bg-white px-4 py-2.5 text-[12px] font-semibold disabled:opacity-50"
+          >
+            <RotateCcw className="h-3.5 w-3.5" /> New chat
+          </button>
+        }
       />
 
       <div className="flex h-[62vh] min-h-[380px] flex-col rounded-2xl border border-black/10 bg-brand-mist/40">
