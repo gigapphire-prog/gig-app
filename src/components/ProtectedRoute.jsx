@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { ShieldAlert } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 
@@ -21,7 +21,14 @@ export default function ProtectedRoute({ children, requireType, requireAdmin = f
   if (!user) return null;
 
   const isAdmin = user.role === 'admin';
-  const denied = (requireAdmin && !isAdmin) || (requireType && !isAdmin && user.account_type !== requireType);
+
+  // An account that never picked customer or worker finishes setup first,
+  // instead of being told the area does not exist for them.
+  if (!isAdmin && !user.account_type) return <Navigate to="/onboarding" replace />;
+
+  // Same rule the app shell uses: anyone who is not a worker works as a customer.
+  const accountType = user.account_type === 'worker' ? 'worker' : 'customer';
+  const denied = (requireAdmin && !isAdmin) || (requireType && !isAdmin && accountType !== requireType);
 
   if (denied) {
     const home = isAdmin ? '/admin' : user.account_type === 'worker' ? '/worker' : '/dashboard';

@@ -5,7 +5,7 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 
 export default function Onboarding() {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({ account_type: 'customer', phone: '', city: '', zip: '', full_name: '' });
   const [loading, setLoading] = useState(true);
@@ -77,6 +77,7 @@ export default function Onboarding() {
         .invoke('subscriptionOps', { action: 'ensure_trial', owner_type: form.account_type })
         .catch(() => {});
       sessionStorage.removeItem('gig_signup');
+      await refreshUser();
       navigate(form.account_type === 'worker' ? '/worker' : '/dashboard', { replace: true });
     } catch (err) {
       setError(err.response?.data?.message || err.message || 'Could not save your profile');
