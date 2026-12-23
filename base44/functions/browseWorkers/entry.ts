@@ -39,9 +39,21 @@ export default async function (req) {
       }
       const availability = await base44.asServiceRole.entities.WorkerAvailability.filter({ worker_id: worker.id });
       const credentials = await base44.asServiceRole.entities.WorkerCredential.filter({ worker_id: worker.id, status: 'approved' });
+      // License numbers and issuing details stay with the worker who owns them and with admins.
+      // Anyone else sees only that an approved credential exists, which is all a booking needs.
+      const canSeeLicenseDetails = worker.user_id === user.id || user.role === 'admin';
       const credList = (Array.isArray(credentials) ? credentials : (credentials?.items || [])).map((c) => ({
-        id: c.id, trade: c.trade, credential_type: c.credential_type, license_number: c.license_number,
-        classification: c.classification, issuing_authority: c.issuing_authority, expiration_date: c.expiration_date,
+        id: c.id,
+        trade: c.trade,
+        credential_type: c.credential_type,
+        status: c.status,
+        expiration_date: c.expiration_date,
+        has_approved_license: Boolean(c.license_number),
+        ...(canSeeLicenseDetails ? {
+          license_number: c.license_number,
+          classification: c.classification,
+          issuing_authority: c.issuing_authority,
+        } : {}),
       }));
       return Response.json({
         worker: pick(worker),
