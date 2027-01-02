@@ -276,8 +276,25 @@ export default async function (req) {
         provider_refund_id: provider?.refund_id || provider?.id || '',
         decision_notes: body.notes || '',
       });
-      if (payment.job_id && fullyRefunded) {
-        await base44.asServiceRole.entities.Job.update(payment.job_id, { payment_status: 'refunded', refund_amount: totalRefunded }).catch(() => {});
+      if (payment.job_id) {
+        // Reverse the platform commission in proportion to what was refunded, and
+        // reduce the worker's recorded earnings by the same share.
+        const commissions = arr(await base44.asServiceRole.entities.Commission.filter({ job_id: payment.job_id }));
+        const share = (Number(payment.amount) || 0) > 0 ? amount / Number(payment.amount) : 1;
+        for (const commission of commissions) {
+          const reversed = round((Number(commission.amount) || 0) * share);
+          await base44.asServiceRole.entities.Commission.update(commission.id, {
+            refunded_amount: round((Number(commission.refunded_amount) || 0) + reversed),
+            status: fullyRefunded ? 'refunded' : commission.status,
+          }).catch(() => {});
+        }
+        const job = await base44.asServiceRole.entities.Job.get(payment.job_id).catch(() => null);
+        const patch = { refund_amount: totalRefunded };
+        if (fullyRefunded) patch.payment_status = 'refunded';
+        if (job && Number(job.worker_earnings || 0) > 0) {
+          patch.worker_earnings = Math.max(0, round(Number(job.worker_earnings) - Number(payment.worker_earnings || job.worker_earnings) * share));
+        }
+        await base44.asServiceRole.entities.Job.update(payment.job_id, patch).catch(() => {});
       }
       if (payment.booking_id && fullyRefunded && payment.purchase_type === 'deposit') {
         await base44.asServiceRole.entities.Booking.update(payment.booking_id, { deposit_status: 'refunded' }).catch(() => {});

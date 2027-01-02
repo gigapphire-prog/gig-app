@@ -64,7 +64,8 @@
         "failed",
         "refunded",
         "partially_refunded",
-        "disputed"
+        "disputed",
+        "voided"
       ],
       "enumColors": [
         "gray",
@@ -73,7 +74,8 @@
         "red",
         "orange",
         "orange",
-        "red"
+        "red",
+        "gray"
       ],
       "default": "pending"
     },

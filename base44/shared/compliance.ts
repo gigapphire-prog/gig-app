@@ -244,7 +244,28 @@ export async function evaluateCompliance(base44, { state, trade, city }) {
   const serviceClass = await serviceClassFor(base44, trade);
   const regulated = serviceClass === 'licensed' || serviceClass === 'restricted';
 
+  // General labor is unregulated, so it is open nationwide, but a state GIG has
+  // shut down or restricted still governs what may happen inside it.
   if (!regulated) {
+    if (profile?.operational_status === 'disabled') {
+      return {
+        ...base,
+        status: 'disabled',
+        profile,
+        policies,
+        reason: `${resolved.name} is Disabled for GIG bookings.`,
+      };
+    }
+    const openTrades = profile?.approved_trade_categories || [];
+    if (profile?.operational_status === 'restricted' && !openTrades.includes(trade)) {
+      return {
+        ...base,
+        status: 'restricted',
+        profile,
+        policies,
+        reason: `${resolved.name} is Restricted and ${trade} is not on its approved trade list.`,
+      };
+    }
     return {
       ...base,
       allowed: true,
@@ -255,13 +276,14 @@ export async function evaluateCompliance(base44, { state, trade, city }) {
     };
   }
 
+  // No recorded requirements means nothing has been verified for this state yet,
+  // so regulated work stays closed rather than falling back to the worker's credential.
   if (!profile) {
     return {
       ...base,
-      allowed: true,
       status: 'no_state_profile',
       policies: null,
-      reason: `${resolved.name} has no recorded rules yet. ${trade} requires an approved worker credential for that state.`,
+      reason: `${resolved.name} has no recorded compliance requirements yet, so ${trade} bookings are closed there until GIG verifies them.`,
     };
   }
 
@@ -276,6 +298,29 @@ export async function evaluateCompliance(base44, { state, trade, city }) {
   }
 
   const approvedTrades = profile.approved_trade_categories || [];
+
+  // A state may only authorise regulated work once its requirements are recorded,
+  // verified and approved. Pending states stay closed for licensed trades.
+  if (['pending_legal_review', 'pending_approval'].includes(profile.operational_status)) {
+    return {
+      ...base,
+      status: profile.operational_status,
+      profile,
+      policies,
+      reason: `${resolved.name} is still under GIG legal review, so ${trade} bookings are closed there until its requirements are verified and approved.`,
+    };
+  }
+
+  if (!isVerified(profile)) {
+    return {
+      ...base,
+      status: 'unverified',
+      profile,
+      policies,
+      reason: `${resolved.name} has not had its requirements verified, so ${trade} bookings are closed there.`,
+    };
+  }
+
   if (profile.operational_status === 'restricted' && !approvedTrades.includes(trade)) {
     return {
       ...base,
@@ -286,8 +331,19 @@ export async function evaluateCompliance(base44, { state, trade, city }) {
     };
   }
 
+  if (!approvedTrades.includes(trade)) {
+    return {
+      ...base,
+      status: profile.operational_status,
+      profile,
+      policies,
+      reason: `${trade} is not an approved trade for ${resolved.name}.`,
+    };
+  }
+
   const rule = await getTradeRule(base44, resolved.abbr, trade);
-  if (rule && ['disabled', 'restricted'].includes(rule.approval_status)) {
+  // A trade rule that has not been approved keeps that trade closed in this state.
+  if (rule && rule.approval_status !== 'approved') {
     return {
       ...base,
       status: rule.approval_status,
@@ -299,17 +355,14 @@ export async function evaluateCompliance(base44, { state, trade, city }) {
   }
 
   const licenseForAll = await licenseRequiredForAllTrades(base44);
-  const reviewNote = profile.operational_status === 'approved' && isVerified(profile)
-    ? ''
-    : ` ${resolved.name} is still under GIG review, so ${trade} eligibility rests on the worker's approved credential for that state.`;
   return {
     ...base,
     allowed: true,
-    status: profile.operational_status || 'unverified',
+    status: profile.operational_status,
     rule,
     profile,
     policies: resolvePolicies(profile, rule),
-    reason: `Cleared for ${trade} in ${resolved.name}.${reviewNote}`,
+    reason: `Cleared for ${trade} in ${resolved.name}.`,
     requirements: {
       license: Boolean(rule?.license_required) || licenseForAll,
       certification: Boolean(rule?.certification_required),

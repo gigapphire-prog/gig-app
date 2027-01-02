@@ -1,103 +1,10 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
-import { notify } from '../../shared/gig.ts';
-import { applyProviderEvent } from '../../shared/subscriptions.ts';
+// Browser return path: confirms a checkout the customer just finished.
+// Fulfilment rules live in shared/paymentGrants so the scheduled sweep applies
+// exactly the same logic when the customer never comes back.
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.78';
+import { readPurchase, grantPayment } from '../../shared/paymentGrants.ts';
 
 const arr = (value) => (Array.isArray(value) ? value : (value?.items || []));
-
-async function readPurchase(base44, checkoutId) {
-  const res = await base44.asServiceRole.payments.listPurchases({ checkout_id: checkoutId });
-  const data = res?.items ? res : (res?.data || res);
-  const items = Array.isArray(data) ? data : (data?.items || []);
-  return items[0] || null;
-}
-
-async function grantJobPayment(base44, payment, purchase) {
-  if (payment.status === 'succeeded') return 'already_granted';
-  const updated = await base44.asServiceRole.entities.Payment.update(payment.id, {
-    status: 'succeeded',
-    paid_at: new Date().toISOString(),
-    payment_reference: purchase?.payment_id || '',
-  });
-
-  const existingCommission = await base44.asServiceRole.entities.Commission.filter({ job_id: payment.job_id });
-  if (!arr(existingCommission).length) {
-    await base44.asServiceRole.entities.Commission.create({
-      job_id: payment.job_id,
-      payment_id: payment.id,
-      worker_id: payment.worker_id || '',
-      rate: Number(payment.commission_rate) || 0,
-      amount: Number(payment.commission_amount) || 0,
-      status: 'recorded',
-    });
-  }
-
-  const job = await base44.asServiceRole.entities.Job.get(payment.job_id).catch(() => null);
-  if (job) {
-    await base44.asServiceRole.entities.Job.update(job.id, {
-      status: 'paid',
-      payment_status: 'paid',
-      customer_approved: true,
-    });
-    await notify(base44, job.customer_id, 'payment_processed', 'Payment confirmed', `Your payment for "${job.title}" was confirmed.`, `/jobs/${job.id}`, job.customer_email, {
-      name: 'PaymentReceipt',
-      variables: {
-        first_name: String(job.customer_name || '').split(' ')[0] || 'there',
-        job_title: job.title,
-        amount: `$${Number(job.quoted_amount || 0).toFixed(2)}`,
-        paid_on: new Date().toLocaleDateString('en-US'),
-        reference: String(job.id || '').slice(-8).toUpperCase(),
-      },
-    });
-    await notify(base44, job.assigned_worker_id, 'payment_processed', 'Job paid', `"${job.title}" was paid. Your earnings are recorded on the job.`, `/earnings`);
-  }
-  return 'granted';
-}
-
-async function grantSubscription(base44, payment, purchase) {
-  if (payment.status === 'succeeded') return 'already_granted';
-  const userId = payment.customer_id || payment.worker_id;
-  const user = await base44.asServiceRole.entities.User.get(userId).catch(() => null);
-  const ownerType = user?.account_type === 'worker' ? 'worker' : 'customer';
-  // Idempotent: applyProviderEvent only advances the billing period, it never charges again.
-  await applyProviderEvent(base44, {
-    userId,
-    userEmail: payment.customer_email || payment.worker_email,
-    userName: user?.full_name || '',
-    ownerType,
-    status: 'active',
-    paymentStatus: 'succeeded',
-    paymentReference: purchase?.payment_id || payment.payment_reference || '',
-    amount: Number(payment.amount) || 0,
-    providerSubscriptionId: purchase?.subscription_id || '',
-    providerCustomerId: purchase?.customer_id || '',
-    checkoutId: payment.checkout_id || '',
-    provider: 'base44_payments',
-  });
-  await base44.asServiceRole.entities.Payment.update(payment.id, {
-    status: 'succeeded',
-    paid_at: new Date().toISOString(),
-    payment_reference: purchase?.payment_id || payment.payment_reference || '',
-  });
-  return 'granted';
-}
-
-// Deposits are recorded against the booking and never create commission.
-async function grantDeposit(base44, payment, purchase) {
-  if (payment.status === 'succeeded') return 'already_granted';
-  await base44.asServiceRole.entities.Payment.update(payment.id, {
-    status: 'succeeded',
-    paid_at: new Date().toISOString(),
-    payment_reference: purchase?.payment_id || '',
-  });
-  if (payment.booking_id) {
-    await base44.asServiceRole.entities.Booking.update(payment.booking_id, { deposit_status: 'paid' }).catch(() => {});
-  }
-  await notify(base44, payment.customer_id, 'deposit_paid', 'Deposit received',
-    `Your deposit of $${(Number(payment.amount) || 0).toFixed(2)} for "${payment.job_title || 'your booking'}" is paid and recorded.`, '/payments', payment.customer_email);
-  await notify(base44, payment.worker_id, 'deposit_paid', 'Deposit received',
-    `The customer paid the $${(Number(payment.amount) || 0).toFixed(2)} deposit for "${payment.job_title || 'a booking'}".`, '/schedule', payment.worker_email);
-  return 'granted';
-}
 
 export default async function (req) {
   try {
@@ -136,12 +43,7 @@ export default async function (req) {
         results.push({ id: payment.id, status: purchase.status || 'pending' });
         continue;
       }
-      const granted = payment.purchase_type === 'subscription'
-        ? await grantSubscription(base44, payment)
-        : ['deposit', 'worker_deposit'].includes(payment.purchase_type)
-          ? await grantDeposit(base44, payment, purchase)
-          : await grantJobPayment(base44, payment, purchase);
-      results.push({ id: payment.id, status: granted });
+      results.push({ id: payment.id, status: await grantPayment(base44, payment, purchase) });
     }
 
     return Response.json({
@@ -150,6 +52,10 @@ export default async function (req) {
       pending: results.filter((r) => r.status === 'pending').length,
     });
   } catch (error) {
+    if (error.status === 429) {
+      const { headers } = error.originalError?.response ?? error.response ?? error;
+      return Response.json({ error: error.message }, { status: 429, headers: { 'Retry-After': headers?.get?.('retry-after') ?? '60' } });
+    }
     return Response.json({ error: error.message }, { status: 500 });
   }
 }

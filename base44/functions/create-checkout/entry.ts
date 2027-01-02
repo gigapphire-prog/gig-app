@@ -137,6 +137,22 @@ Deno.serve(async (req: Request) => {
   }
   const amount = Number(job.quoted_amount || job.budget || 0);
   if (!amount || amount < 0.5) return Response.json({ error: "This job has no payable amount" }, { status: 400 });
+
+  // A deposit already collected for this job is credited against the final balance,
+  // so the customer is never charged twice for the same work.
+  const depositRows = arr(await base44.asServiceRole.entities.Payment.filter({
+    job_id: job.id,
+    purchase_type: "deposit",
+    status: "succeeded",
+  }));
+  const depositCredit = Math.round(depositRows.reduce(
+    (sum, p) => sum + Math.max(0, Number(p.amount || 0) - Number(p.refunded_amount || 0)), 0) * 100) / 100;
+  const balance = Math.round((amount - depositCredit) * 100) / 100;
+  if (balance < 0.5) {
+    return Response.json({
+      error: `The $${depositCredit.toFixed(2)} deposit already covers this job, so no further payment is due.`,
+    }, { status: 409 });
+  }
   const settingsRows = await base44.asServiceRole.entities.PlatformSettings.list("-created_date", 1);
   const settings = arr(settingsRows)[0] || {};
   // Licensed work is covered by the customer membership; general labor carries GIG's commission.
@@ -147,7 +163,7 @@ Deno.serve(async (req: Request) => {
   }
   const rate = Number(job.commission_rate ?? commissionRateForClass(settings, serviceClass));
   const commission = Number(job.commission_amount ?? Math.round(amount * (rate / 100) * 100) / 100);
-  items = [{ name: `GIG job: ${job.title}`, amount: Math.round(amount * 100), quantity: 1 }];
+  items = [{ name: `GIG job: ${job.title}`, amount: Math.round(balance * 100), quantity: 1 }];
   success_path = `/jobs/${job.id}?payment=success`;
   pending = {
     purchase_type: "job",
@@ -157,7 +173,7 @@ Deno.serve(async (req: Request) => {
     customer_email: job.customer_email,
     worker_id: job.assigned_worker_id || "",
     worker_email: job.assigned_worker_email || "",
-    amount,
+    amount: balance,
     commission_rate: rate,
     commission_amount: commission,
     worker_earnings: Number(job.worker_earnings ?? Math.round((amount - commission) * 100) / 100),

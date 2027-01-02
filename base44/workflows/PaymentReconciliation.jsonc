@@ -1,0 +1,45 @@
+{
+  "description": "Every 15 minutes GIG checks payments that are still pending against the provider, so a customer who closes the browser after paying is still reconciled.",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "payment_reconciliation",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "reconcile_payments": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "reconcilePayments",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Reconcile pending payments",
+            "description": "Confirms settled checkouts the browser never reported"
+          }
+        }
+      }
+    ]
+  },
+  "name": "Payment reconciliation",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "*/15 * * * *",
+      "one_time_date": null,
+      "timezone": "America/Phoenix",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  }
+}

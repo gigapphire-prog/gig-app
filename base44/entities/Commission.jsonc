@@ -17,6 +17,10 @@
     "amount": {
       "type": "number"
     },
+    "refunded_amount": {
+      "type": "number",
+      "default": 0
+    },
     "status": {
       "type": "string",
       "enum": [
