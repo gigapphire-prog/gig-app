@@ -76,6 +76,8 @@ export default function Onboarding() {
       await base44.functions
         .invoke('subscriptionOps', { action: 'ensure_trial', owner_type: form.account_type })
         .catch(() => {});
+      // One welcome notification, written once and matched to the account type.
+      await base44.functions.invoke('welcomeUser', {}).catch(() => {});
       sessionStorage.removeItem('gig_signup');
       await refreshUser();
       navigate(form.account_type === 'worker' ? '/worker' : '/dashboard', { replace: true });

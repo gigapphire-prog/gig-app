@@ -61,6 +61,51 @@ export default async function (req) {
       });
     }
 
+    // Reconcile events that already exist: move them when the booking is
+    // rescheduled, and delete them when it is cancelled or no longer confirmed.
+    const bookingById = new Map([...asCustomer, ...asWorker].map((b) => [b.id, b]));
+    const activeIds = new Set(bookings.map((b) => b.id));
+    let updated = 0;
+    let removed = 0;
+
+    for (const record of syncedRecords) {
+      if (!record.google_event_id) continue;
+      const eventUrl = `${GOOGLE_API}/${encodeURIComponent(record.google_event_id)}`;
+      const booking = bookingById.get(record.booking_id);
+
+      if (!activeIds.has(record.booking_id)) {
+        const res = await fetch(eventUrl, { method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` } });
+        if (res.status === 401 || res.status === 403) return Response.json({ connected: false });
+        if (res.ok || res.status === 404 || res.status === 410) {
+          await base44.asServiceRole.entities.CalendarSyncEvent.delete(record.id).catch(() => {});
+          removed += 1;
+        } else {
+          console.error('calendarSync: Google delete failed', res.status, await res.text());
+        }
+        continue;
+      }
+
+      const moved = booking?.scheduled_start && record.starts_at
+        && new Date(record.starts_at).getTime() !== new Date(booking.scheduled_start).getTime();
+      if (!moved) continue;
+
+      const res = await fetch(eventUrl, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(eventBody(booking)),
+      });
+      if (res.status === 401 || res.status === 403) return Response.json({ connected: false });
+      if (!res.ok) {
+        console.error('calendarSync: Google update failed', res.status, await res.text());
+        continue;
+      }
+      await base44.asServiceRole.entities.CalendarSyncEvent.update(record.id, {
+        starts_at: booking.scheduled_start,
+        synced_at: new Date().toISOString(),
+      });
+      updated += 1;
+    }
+
     let added = 0;
     for (const booking of bookings) {
       if (syncedByBooking.has(booking.id)) continue;
@@ -96,6 +141,8 @@ export default async function (req) {
       upcoming: bookings.length,
       synced: bookings.filter((b) => syncedByBooking.has(b.id)).length,
       added,
+      updated,
+      removed,
     });
   } catch (error) {
     console.error('calendarSync error', error);

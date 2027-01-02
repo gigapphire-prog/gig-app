@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
-import { notify } from '../../shared/gig.ts';
+import { notify, notifyAdmins } from '../../shared/gig.ts';
 import { syncProfile } from '../../shared/subscriptions.ts';
 
 const arr = (value) => (Array.isArray(value) ? value : (value?.items || []));
@@ -20,7 +20,7 @@ export default async function (req) {
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
     if (user.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
 
-    const results = { trialsExpired: 0, subscriptionsLapsed: 0, remindersSent: 0 };
+    const results = { trialsExpired: 0, subscriptionsLapsed: 0, remindersSent: 0, credentialReminders: 0, credentialsExpired: 0 };
     const now = Date.now();
 
     const trials = arr(await base44.asServiceRole.entities.Subscription.filter({ status: 'trialing' }));
@@ -103,6 +103,45 @@ export default async function (req) {
           sub.user_email || sub.worker_email,
         );
       }
+    }
+
+    // Credential expiry: reminders 30, 14, 7 and 1 day out, then an administrator
+    // alert the first time a required document actually lapses. Each step is
+    // recorded on the credential so it is never sent twice.
+    const REMIND_DAYS = [30, 14, 7, 1];
+    const profiles = arr(await base44.asServiceRole.entities.WorkerProfile.list('-created_date', 500));
+    const profileById = new Map(profiles.map((p) => [p.id, p]));
+    const credentials = arr(await base44.asServiceRole.entities.WorkerCredential.filter({ status: 'approved' }));
+    for (const cred of credentials) {
+      if (!cred.expiration_date) continue;
+      const expires = new Date(`${cred.expiration_date}T00:00:00Z`).getTime();
+      if (!Number.isFinite(expires)) continue;
+      const days = Math.ceil((expires - now) / (24 * HOUR));
+      const worker = profileById.get(cred.worker_id);
+      const label = `${cred.credential_type}${cred.trade ? ` for ${cred.trade}` : ''}`;
+      const sent = Array.isArray(cred.reminder_days_sent) ? cred.reminder_days_sent.map(Number) : [];
+
+      if (days < 0) {
+        if (!cred.expiry_notified) {
+          await base44.asServiceRole.entities.WorkerCredential.update(cred.id, { status: 'expired', expiry_notified: true });
+          if (worker) {
+            await notify(base44, worker.user_id, 'credential_expired', 'Credential expired',
+              `Your ${label} expired on ${cred.expiration_date}. You cannot take regulated work in that trade until a renewed document is reviewed and approved.`, '/verification', worker.email);
+          }
+          await notifyAdmins(base44, 'admin_credential_expired', 'Credential expired',
+            `${worker?.full_name || cred.worker_email || 'A worker'}'s ${label} expired on ${cred.expiration_date}. Their eligibility for that trade is now blocked until a renewal is approved.`, '/admin/verifications');
+          results.credentialsExpired += 1;
+        }
+        continue;
+      }
+
+      if (!REMIND_DAYS.includes(days) || sent.includes(days)) continue;
+      await base44.asServiceRole.entities.WorkerCredential.update(cred.id, { reminder_days_sent: [...sent, days] });
+      if (worker) {
+        await notify(base44, worker.user_id, 'credential_expiring', `${label} expires in ${days} day${days === 1 ? '' : 's'}`,
+          `Your ${label} expires on ${cred.expiration_date}. Upload the renewed document before then so you stay eligible for ${cred.trade || 'regulated'} work.`, '/verification', worker.email);
+      }
+      results.credentialReminders += 1;
     }
 
     const bookings = arr(await base44.asServiceRole.entities.Booking.filter({ status: 'confirmed' }));
