@@ -3,6 +3,7 @@
 // reliability metrics, rating, completed_jobs, user_id) are never accepted from
 // the browser: the server sets them here or in adminOps.
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { notifyAdmins } from '../../shared/gig.ts';
 
 const arr = (value) => (Array.isArray(value) ? value : (value?.items || []));
 
@@ -63,6 +64,8 @@ export default async function (req) {
       const updated = await base44.asServiceRole.entities.WorkerProfile.update(profile.id, {
         verification_status: 'pending',
       });
+      await notifyAdmins(base44, 'admin_verification_submitted', 'Verification submitted',
+        `${profile.full_name || user.email} submitted their profile for verification.`, '/admin/verifications');
       return Response.json({ ok: true, profile: updated });
     }
 
@@ -88,6 +91,8 @@ export default async function (req) {
         coverage_type: cred.coverage_type || null,
         status: 'pending',
       });
+      await notifyAdmins(base44, 'admin_credential_submitted', 'Credential submitted',
+        `${profile.full_name || user.email} submitted a ${created.credential_type} for ${created.trade}${created.state ? ` in ${created.state}` : ''}.`, '/admin/verifications');
       return Response.json({ ok: true, credential: created });
     }
 
@@ -102,6 +107,8 @@ export default async function (req) {
         document_uri: body.document_uri,
         notes: 'Identity document uploaded',
       });
+      await notifyAdmins(base44, 'admin_identity_submitted', 'Identity document submitted',
+        `${profile.full_name || user.email} uploaded an identity document for review.`, '/admin/verifications');
       return Response.json({ ok: true, record: created });
     }
 

@@ -88,6 +88,30 @@
     "provider": {
       "type": "string"
     },
+    "provider_dispute_id": {
+      "type": "string"
+    },
+    "dispute_status": {
+      "type": "string",
+      "enum": [
+        "needs_response",
+        "under_review",
+        "warning_needs_response",
+        "warning_under_review",
+        "won",
+        "lost",
+        "warning_closed"
+      ],
+      "enumColors": [
+        "red",
+        "yellow",
+        "red",
+        "yellow",
+        "green",
+        "red",
+        "gray"
+      ]
+    },
     "receipt_url": {
       "type": "string"
     },

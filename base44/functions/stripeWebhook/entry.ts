@@ -1,7 +1,7 @@
 // Stripe webhook: the only authoritative source for membership payment state.
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { applyProviderEvent, syncProfile } from '../../shared/subscriptions.ts';
-import { notify } from '../../shared/gig.ts';
+import { notify, notifyAdmins } from '../../shared/gig.ts';
 import { getSubscription, verifyStripeSignature } from '../../shared/stripe.ts';
 
 const arr = (value) => (Array.isArray(value) ? value : (value?.items || []));
@@ -103,6 +103,34 @@ async function syncStripeSubscription(base44, stripeSubscription, { paymentFaile
   return status;
 }
 
+// Provider-side chargebacks. Matched to our payment by the payment intent or
+// charge reference, recorded once per dispute id, and surfaced to administrators.
+async function recordStripeDispute(base44, dispute, isNew) {
+  if (!dispute?.id) return 'ignored';
+  const refs = [dispute.payment_intent, dispute.charge].filter(Boolean);
+  const byRef = refs.length
+    ? arr(await base44.asServiceRole.entities.Payment.filter({ payment_reference: { $in: refs } }))[0]
+    : null;
+  const existing = arr(await base44.asServiceRole.entities.Payment.filter({ provider_dispute_id: dispute.id }))[0];
+  const payment = existing || byRef;
+  const disputeStatus = dispute.status || 'under_review';
+
+  if (payment) {
+    const patch = { provider_dispute_id: dispute.id, dispute_status: disputeStatus };
+    if (['needs_response', 'under_review', 'warning_needs_response', 'warning_under_review'].includes(disputeStatus)) {
+      patch.status = 'disputed';
+    }
+    await base44.asServiceRole.entities.Payment.update(payment.id, patch);
+  }
+
+  if (isNew) {
+    await notifyAdmins(base44, 'admin_stripe_dispute', 'Chargeback opened',
+      `Stripe opened a ${dispute.reason || 'payment'} dispute for $${((Number(dispute.amount) || 0) / 100).toFixed(2)}${payment?.job_title ? ` on "${payment.job_title}"` : ''}. Respond in Stripe before the evidence deadline.`,
+      '/admin/payments');
+  }
+  return payment ? `dispute_${disputeStatus}` : `dispute_${disputeStatus}_unmatched`;
+}
+
 export default async function (req) {
   try {
     const raw = await req.text();
@@ -146,6 +174,13 @@ export default async function (req) {
       case 'customer.subscription.updated':
       case 'customer.subscription.deleted':
         if (!isSelfTest(object)) result = await syncStripeSubscription(base44, object);
+        break;
+      case 'charge.dispute.created':
+        result = await recordStripeDispute(base44, object, true);
+        break;
+      case 'charge.dispute.updated':
+      case 'charge.dispute.closed':
+        result = await recordStripeDispute(base44, object, false);
         break;
       default:
         break;
